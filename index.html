@@ -232,8 +232,8 @@ details.fold summary .mut{color:var(--mut);font-weight:550;font-size:13px;text-a
 .prose pre code{border:0;background:none;padding:0;font-size:13px;white-space:pre}
 .prose a{color:var(--acc)}
 .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 12px;max-width:100%}
-.prose table{border-collapse:collapse;width:max-content;min-width:100%;font-size:14px}
-.prose th,.prose td{border:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+.prose table{border-collapse:collapse;width:max-content;min-width:100%;font-size:13.5px}
+.prose th,.prose td{border:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top;min-width:6.5rem;overflow-wrap:break-word}
 .prose th{color:var(--mut);font-weight:700}
 .learn-src{margin:0 0 14px}
 .checkblock{margin-top:8px;padding-top:4px}
@@ -609,17 +609,81 @@ function pickWeighted(pool,n){
   chosen.push(...weightedSample(pool.filter(id=>!have.has(id)),want-chosen.length));
   return shuffle(chosen);
 }
+function bankDomain(d){return d==='genai'?'gen':d}
+function isHardId(id){return typeof id==='string'&&id.charAt(0)==='H'}
+function hardQuota(alloc){
+  const doms=Object.keys(alloc);
+  const total=doms.reduce((a,d)=>a+(alloc[d]||0),0);
+  const target=Math.round(total/2);
+  const cap={},take={};
+  doms.forEach(d=>{
+    const hardAvail=Q.filter(x=>x.d===d&&isHardId(x.id)).length;
+    cap[d]=Math.min(alloc[d]||0,hardAvail);
+    take[d]=Math.min(cap[d],Math.floor((alloc[d]||0)/2));
+  });
+  let assigned=doms.reduce((a,d)=>a+take[d],0);
+  while(assigned<target){
+    const cand=doms.filter(d=>take[d]<cap[d]).sort((a,b)=>(cap[b]-take[b])-(cap[a]-take[a])||((alloc[b]||0)-(alloc[a]||0)));
+    if(!cand.length)break;
+    take[cand[0]]++;
+    assigned++;
+  }
+  return take;
+}
+function pickDomainMix(domain,n,wantHard,picker){
+  const pool=Q.filter(x=>x.d===domain).map(x=>x.id);
+  n=Math.min(n,pool.length);
+  if(n<=0)return [];
+  const hard=pool.filter(isHardId);
+  const base=pool.filter(id=>!isHardId(id));
+  let hardN=Math.min(wantHard,hard.length,n);
+  let baseN=n-hardN;
+  if(baseN>base.length){
+    baseN=base.length;
+    hardN=Math.min(hard.length,n-baseN);
+  }
+  const chosen=picker(hard,hardN).concat(picker(base,baseN));
+  if(chosen.length<n){
+    const have=new Set(chosen);
+    chosen.push(...picker(pool.filter(id=>!have.has(id)),n-chosen.length));
+  }
+  return chosen;
+}
 function weightedPick(n){
   const doms=Object.keys(WEIGHT),tot=doms.reduce((a,d)=>a+WEIGHT[d],0);
   const alloc={};let used=0;
   doms.forEach(d=>{alloc[d]=Math.floor(n*WEIGHT[d]/tot);used+=alloc[d]});
   const rem=doms.slice().sort((a,b)=>(n*WEIGHT[b]/tot%1)-(n*WEIGHT[a]/tot%1));
   let k=0;while(used<n){alloc[rem[k%rem.length]]++;used++;k++}
+  const quota=hardQuota(alloc);
   const ids=[];
-  doms.forEach(d=>{const pool=Q.filter(x=>x.d===d).map(x=>x.id);ids.push(...pickWeighted(pool,Math.min(alloc[d],pool.length)))});
+  doms.forEach(d=>ids.push(...pickDomainMix(d,Math.min(alloc[d],Q.filter(x=>x.d===d).length),quota[d]||0,pickWeighted)));
   return shuffle(ids);
 }
-function examPick(){const ids=[];for(const d in WEIGHT)ids.push(...shuffle(Q.filter(x=>x.d===d)).slice(0,WEIGHT[d]).map(x=>x.id));return shuffle(ids)}
+function examPick(){
+  const alloc={};
+  for(const d in WEIGHT)alloc[d]=WEIGHT[d];
+  const quota=hardQuota(alloc);
+  const ids=[];
+  for(const d in WEIGHT)ids.push(...pickDomainMix(d,WEIGHT[d],quota[d]||0,(items,count)=>shuffle(items).slice(0,count)));
+  return shuffle(ids);
+}
+function addHarderQuestions(list){
+  if(!Array.isArray(list))return 0;
+  let added=0;
+  list.forEach(q=>{
+    if(!q||!q.id||BYID[q.id]||!Array.isArray(q.o))return;
+    const item={d:bankDomain(q.d),skill:q.skill,q:q.q,o:q.o,a:q.a,e:q.e,id:q.id};
+    Q.push(item);BYID[item.id]=item;added++;
+  });
+  return added;
+}
+function loadHarderQuestions(){
+  return fetch('./harder-questions.json',{cache:'no-cache'}).then(res=>{
+    if(!res.ok)throw new Error('bad status');
+    return res.json();
+  }).then(addHarderQuestions).catch(()=>0);
+}
 
 function syncViewport(){
   const vv=window.visualViewport;
@@ -1194,12 +1258,12 @@ function learnHome(){
   document.getElementById('home').onclick=home;
   loadLearnContent().then(mods=>{
     if(!document.getElementById('home'))return;
-    let body='<p class="lead">Placeholder pages for now. Real Microsoft Learn notes will replace learn-content.json.</p>';
+    let body='<p class="lead">Read a page, then answer its knowledge check.</p>';
     if(!mods.length)body+='<p class="lead">No reading modules are loaded.</p>';
     mods.forEach((mod,mi)=>{
       const pages=mod.pages||[];
       const read=pages.filter(p=>pageProgress(p.id).read).length;
-      const domain=DOMAINS[mod.domain]||mod.domain||'';
+      const domain=DOMAINS[bankDomain(mod.domain)]||mod.domain||'';
       body+=`<button type="button" class="card learnmod" data-mi="${mi}"><b>${esc(mod.module||'Module')}</b><small>${esc(domain)}${domain?' · ':''}${read}/${pages.length} pages read</small><div class="mini" aria-hidden="true"><i style="width:${pages.length?Math.round(100*read/pages.length):0}%"></i></div></button>`;
     });
     shell({top:'<button type="button" class="textbtn" id="home">Home</button><span class="grow">Learn</span>',body,dock:null});
@@ -1213,7 +1277,7 @@ function learnModule(mi){
   const mod=(LEARN_CONTENT||[])[mi];
   if(!mod)return learnHome();
   const pages=mod.pages||[];
-  let body=`<p class="lead">${esc(DOMAINS[mod.domain]||mod.domain||'')}</p>`;
+  let body=`<p class="lead">${esc(DOMAINS[bankDomain(mod.domain)]||mod.domain||'')}</p>`;
   pages.forEach((page,pi)=>{
     const prog=pageProgress(page.id);
     const sc=checkScore(page);
@@ -1298,18 +1362,21 @@ function learnPage(mi,pi,opts){
   document.getElementById('done').onclick=()=>learnModule(mi);
 }
 
-boot();
-if(location.hash==='#test'){
-  window.__quiz={DB,Q,BYID,pickWeighted,qWeight,fullExport,domainStats,levelProgress,isWeak,start,examPick,weightedPick,burst,gameExport};
+function startApp(){
+  boot();
+  if(location.hash==='#test'){
+    window.__quiz={DB,Q,BYID,pickWeighted,qWeight,fullExport,domainStats,levelProgress,isWeak,start,examPick,weightedPick,burst,gameExport,isHardId};
+  }
+  syncViewport();
+  window.addEventListener('resize',syncViewport);
+  window.addEventListener('orientationchange',()=>setTimeout(syncViewport,250));
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize',syncViewport);
+    window.visualViewport.addEventListener('scroll',syncViewport);
+  }
+  render();
 }
-syncViewport();
-window.addEventListener('resize',syncViewport);
-window.addEventListener('orientationchange',()=>setTimeout(syncViewport,250));
-if(window.visualViewport){
-  window.visualViewport.addEventListener('resize',syncViewport);
-  window.visualViewport.addEventListener('scroll',syncViewport);
-}
-render();
+loadHarderQuestions().then(startApp);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.protocol==='http:')){
   let hadController=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
