@@ -1,0 +1,126 @@
+[
+  {
+    "module": "PLACEHOLDER — Plan and manage Azure AI",
+    "domain": "plan",
+    "pages": [
+      {
+        "id": "L01",
+        "title": "PLACEHOLDER: Choosing a model for the job",
+        "learnUrl": "",
+        "body": "# PLACEHOLDER reading\n\nThis page is **placeholder content**. Replace `learn-content.json` with the real Microsoft Learn notes when they are ready.\n\n## What this page is for\n\nUse it to check that Learn can show:\n\n- headings and short paragraphs\n- **bold** text and `inline code`\n- numbered steps\n- a fenced code block\n- a small table\n- a safe link such as [Azure AI Foundry](https://learn.microsoft.com/azure/ai-foundry/)\n\n## A simple choice\n\n1. If the task must run **offline** on a small device, start with a small language model.\n2. If the task needs images *and* text, look at a multimodal model.\n3. If a Foundry Tool already solves the job, prefer the tool over a custom model.\n\n```text\nNeed: classify short notes on a factory tablet\nConstraint: limited memory, no reliable network\nFit: small language model that can run locally\n```\n\n| Need | Better starting point |\n| --- | --- |\n| On-device, low memory | Small language model |\n| Screenshots plus questions | Multimodal model |\n| Ready-made speech or vision | Foundry Tool |\n\nAfter you read, answer the knowledge check below. Placeholder questions are labelled as such.",
+        "check": [
+          {
+            "q": "PLACEHOLDER: A factory tablet must classify short notes with limited memory and no reliable internet. Which choice fits best?",
+            "o": [
+              "A large hosted reasoning model that always needs the network",
+              "A small language model that can run locally on the device",
+              "A video generation model",
+              "An embedding model used with no other component"
+            ],
+            "a": 1,
+            "e": "PLACEHOLDER explanation: a small language model can run with limited compute, including on-device, and still handle a focused classification task."
+          },
+          {
+            "q": "PLACEHOLDER: The app must look at a screenshot and answer a question about what is shown. What kind of model is the better fit?",
+            "o": [
+              "A text-only model that never sees the image",
+              "A speech-to-text model",
+              "A multimodal model that can take image and text input",
+              "A model that only generates images"
+            ],
+            "a": 2,
+            "e": "PLACEHOLDER explanation: the task combines an image and a question, so the model needs to accept both."
+          },
+          {
+            "q": "PLACEHOLDER: When a Foundry Tool already solves the required speech or vision job, what should you usually do first?",
+            "o": [
+              "Train a custom model before trying the tool",
+              "Prefer the existing tool over building a custom model",
+              "Skip evaluation and ship the largest LLM",
+              "Store the raw files and do nothing else"
+            ],
+            "a": 1,
+            "e": "PLACEHOLDER explanation: if a ready-made tool already meets the requirement, it is usually the faster and safer starting point."
+          }
+        ]
+      },
+      {
+        "id": "L02",
+        "title": "PLACEHOLDER: Responsible AI checks",
+        "learnUrl": "",
+        "body": "# PLACEHOLDER reading\n\nThis is the second **placeholder** page in the Plan and manage module.\n\n## Before you ship\n\n- Name who is affected by a wrong answer.\n- Decide what the system must **refuse** or hand to a person.\n- Keep a record of the model, the prompt, and the evaluation set.\n\n> Placeholder note: real Learn pages will replace this wording. The layout, lists, and knowledge check are what this page is testing.\n\n### A short checklist\n\n1. Write the intended use in one sentence.\n2. List failure cases that would harm a user.\n3. Test those cases before a wider rollout.\n\nSee [Responsible AI principles](https://learn.microsoft.com/azure/machine-learning/concept-responsible-ai) for the public Microsoft guidance this placeholder stands in for.",
+        "check": [
+          {
+            "q": "PLACEHOLDER: What should you write down before a wider rollout?",
+            "o": [
+              "Only the marketing name of the app",
+              "The intended use, harmful failure cases, and how those cases were tested",
+              "The colour of the home screen",
+              "A promise that the model never makes mistakes"
+            ],
+            "a": 1,
+            "e": "PLACEHOLDER explanation: responsible rollout starts with intended use, known harms, and evidence that those cases were tested."
+          },
+          {
+            "q": "PLACEHOLDER: A wrong answer could deny someone a service. What is the safer design?",
+            "o": [
+              "Hide the error and continue",
+              "Let the model decide with no review path",
+              "Refuse or hand the case to a person when the stakes are high",
+              "Delete the evaluation set so nobody can audit it"
+            ],
+            "a": 2,
+            "e": "PLACEHOLDER explanation: high-stakes failures need a refuse path or a human review, not a silent guess."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "module": "PLACEHOLDER — Generative AI solutions",
+    "domain": "gen",
+    "pages": [
+      {
+        "id": "L03",
+        "title": "PLACEHOLDER: Grounding an answer",
+        "learnUrl": "",
+        "body": "# PLACEHOLDER reading\n\nThis page is **placeholder content** for the Generative AI module.\n\n## Why grounding matters\n\nA generative model can sound sure and still be wrong. Grounding means the answer is tied to **your** documents or data, not only to the model's training.\n\nTypical flow:\n\n1. Split source documents into chunks.\n2. Retrieve the chunks that match the question.\n3. Ask the model to answer **from those chunks**.\n4. Show the source when the user needs to check the claim.\n\n```text\nQuestion -> retrieve matching chunks -> generate from those chunks -> cite the source\n```\n\n| Step | Purpose |\n| --- | --- |\n| Chunk | Keep passages small enough to retrieve |\n| Retrieve | Find passages related to the question |\n| Generate | Write an answer using those passages |\n| Cite | Let a person verify the claim |\n\nPlaceholder questions follow the reading.",
+        "check": [
+          {
+            "q": "PLACEHOLDER: What does grounding ask the model to do?",
+            "o": [
+              "Answer only from the retrieved source material",
+              "Ignore the user's documents",
+              "Always pick the longest possible answer",
+              "Skip retrieval and guess from memory"
+            ],
+            "a": 0,
+            "e": "PLACEHOLDER explanation: grounding ties the answer to retrieved source material so a person can check it."
+          },
+          {
+            "q": "PLACEHOLDER: Why show a citation with a grounded answer?",
+            "o": [
+              "Citations make the model larger",
+              "A person can verify the claim against the source",
+              "Citations replace the need for retrieval",
+              "Citations hide uncertain answers"
+            ],
+            "a": 1,
+            "e": "PLACEHOLDER explanation: a citation lets the reader open the source and check whether the answer is supported."
+          },
+          {
+            "q": "PLACEHOLDER: Which step comes before generation in the placeholder flow?",
+            "o": [
+              "Delete the source documents",
+              "Retrieve the chunks that match the question",
+              "Publish the answer with no review",
+              "Turn off evaluation"
+            ],
+            "a": 1,
+            "e": "PLACEHOLDER explanation: retrieval finds the passages the model should use before it writes the answer."
+          }
+        ]
+      }
+    ]
+  }
+]

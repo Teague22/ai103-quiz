@@ -1,5 +1,5 @@
-const CACHE = 'ai103-quiz-v2';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
+const CACHE = 'ai103-quiz-v3';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './learn-content.json', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
