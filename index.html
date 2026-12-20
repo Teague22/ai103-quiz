@@ -231,9 +231,15 @@ details.fold summary .mut{color:var(--mut);font-weight:550;font-size:13px;text-a
 .prose pre{margin:0 0 12px;padding:10px 12px;background:#11131a;border:1px solid var(--line);border-radius:10px;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .prose pre code{border:0;background:none;padding:0;font-size:13px;white-space:pre}
 .prose a{color:var(--acc)}
-.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 12px;max-width:100%}
-.prose table{border-collapse:collapse;width:max-content;min-width:100%;font-size:13.5px}
-.prose th,.prose td{border:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top;min-width:6.5rem;overflow-wrap:break-word}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 8px;max-width:100%;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--acc) var(--line)}
+.tablewrap::-webkit-scrollbar{height:8px}
+.tablewrap::-webkit-scrollbar-thumb{background:var(--acc);border-radius:8px}
+.tablewrap::-webkit-scrollbar-track{background:var(--line);border-radius:8px}
+.tablewrap.wide{box-shadow:inset -22px 0 16px -14px rgba(122,162,255,.7)}
+.tablehint{display:none;color:var(--acc);font-size:13px;font-weight:650;margin:0 0 12px}
+.tablehint.show{display:block}
+.prose table{border-collapse:collapse;width:max-content;min-width:100%;table-layout:auto;font-size:13.5px}
+.prose th,.prose td{border:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top;min-width:8.75rem;max-width:14rem;overflow-wrap:break-word;word-break:normal;hyphens:manual}
 .prose th{color:var(--mut);font-weight:700}
 .learn-src{margin:0 0 14px}
 .checkblock{margin-top:8px;padding-top:4px}
@@ -1174,7 +1180,7 @@ function renderMarkdown(src){
       const split=row=>row.replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim());
       const head=split(rows[0]);
       const body=rows.slice(2).map(split);
-      html+='<div class="tablewrap"><table><thead><tr>'+head.map(c=>'<th>'+inlineMd(c)+'</th>').join('')+'</tr></thead><tbody>'+body.map(r=>'<tr>'+r.map(c=>'<td>'+inlineMd(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+      html+='<div class="tablewrap"><table><thead><tr>'+head.map(c=>'<th>'+inlineMd(c)+'</th>').join('')+'</tr></thead><tbody>'+body.map(r=>'<tr>'+r.map(c=>'<td>'+inlineMd(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><p class="tablehint">Swipe sideways to see the rest of this table.</p>';
       continue;
     }
     if(/^[-*]\s+/.test(trim)){
@@ -1291,6 +1297,14 @@ function learnModule(mi){
   app.querySelectorAll('.learnpage').forEach(b=>b.onclick=()=>learnPage(mi,+b.dataset.pi));
   const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
 }
+function fitReadingTables(){
+  app.querySelectorAll('.tablewrap').forEach(wrap=>{
+    const wide=wrap.scrollWidth>wrap.clientWidth+2;
+    wrap.classList.toggle('wide',wide);
+    const hint=wrap.nextElementSibling;
+    if(hint&&hint.classList.contains('tablehint'))hint.classList.toggle('show',wide);
+  });
+}
 function learnPage(mi,pi,opts){
   opts=opts||{};
   stopTimer();
@@ -1339,6 +1353,7 @@ function learnPage(mi,pi,opts){
   if(kept!=null)scroller.scrollTop=kept;
   else if(typeof opts.reveal==='number'){const el=document.getElementById('cq'+opts.reveal);if(el)scrollToEl(el.querySelector('.fb')||el)}
   else scroller.scrollTop=0;
+  fitReadingTables();
   if(typeof opts.reveal==='number'){
     const a=answers[opts.reveal];
     if(a&&a.celebrate&&!a.celebrated){
