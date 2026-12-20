@@ -1,0 +1,857 @@
+{
+  "Apply responsible AI instrumentation (evaluators, safety evaluations, explanation tooling)": {
+    "pages": [
+      "L04",
+      "L11"
+    ],
+    "checks": [
+      [
+        "L04",
+        3
+      ],
+      [
+        "L11",
+        0
+      ]
+    ]
+  },
+  "Build a solution that analyzes visual context using multimodal models": {
+    "pages": [
+      "L13"
+    ],
+    "checks": [
+      [
+        "L13",
+        0
+      ]
+    ]
+  },
+  "Build agents that integrate retrieval, function-calling, and conversation memory": {
+    "pages": [
+      "L09",
+      "L06"
+    ],
+    "checks": [
+      [
+        "L06",
+        0
+      ],
+      [
+        "L06",
+        1
+      ]
+    ]
+  },
+  "Build autonomous or semiautonomous workflows with safeguards and approval flow controls": {
+    "pages": [
+      "L10",
+      "L09"
+    ],
+    "checks": [
+      [
+        "L10",
+        2
+      ],
+      [
+        "L09",
+        1
+      ]
+    ]
+  },
+  "Choose an appropriate method for retrieval and indexing": {
+    "pages": [
+      "L19"
+    ],
+    "checks": [
+      [
+        "L19",
+        0
+      ],
+      [
+        "L19",
+        2
+      ],
+      [
+        "L19",
+        3
+      ]
+    ]
+  },
+  "Choose an appropriate model for each task (LLMs, SLMs, multimodal models, Foundry Tools)": {
+    "pages": [
+      "L01"
+    ],
+    "checks": [
+      [
+        "L01",
+        0
+      ],
+      [
+        "L01",
+        1
+      ]
+    ]
+  },
+  "Choose appropriate deployment options": {
+    "pages": [
+      "L02"
+    ],
+    "checks": [
+      [
+        "L02",
+        1
+      ],
+      [
+        "L02",
+        2
+      ]
+    ]
+  },
+  "Choose appropriate memory, tool, and knowledge integration services for agent solutions": {
+    "pages": [
+      "L09"
+    ],
+    "checks": [
+      [
+        "L09",
+        0
+      ],
+      [
+        "L09",
+        2
+      ],
+      [
+        "L09",
+        3
+      ]
+    ]
+  },
+  "Choose the appropriate Foundry services for generative tasks, grounding, vector search, agent workflows, or multimodal processing": {
+    "pages": [
+      "L01"
+    ],
+    "checks": [
+      [
+        "L01",
+        1
+      ]
+    ]
+  },
+  "Configure RAG ingestion flow, including documents and using OCR": {
+    "pages": [
+      "L18"
+    ],
+    "checks": [
+      [
+        "L18",
+        0
+      ],
+      [
+        "L18",
+        1
+      ]
+    ]
+  },
+  "Configure an application to connect to a Foundry project": {
+    "pages": [
+      "L02",
+      "L05"
+    ],
+    "checks": [
+      [
+        "L02",
+        0
+      ],
+      [
+        "L02",
+        3
+      ],
+      [
+        "L05",
+        3
+      ]
+    ]
+  },
+  "Configure apps to produce concise or detailed captions for single or multiple images": {
+    "pages": [
+      "L13"
+    ],
+    "checks": []
+  },
+  "Configure detection of sentiment, tone, safety issues, and sensitive content": {
+    "pages": [
+      "L15"
+    ],
+    "checks": [
+      [
+        "L15",
+        0
+      ]
+    ]
+  },
+  "Configure generation of alt-text and extended image descriptions aligned to accessibility guidelines": {
+    "pages": [
+      "L13"
+    ],
+    "checks": [
+      [
+        "L13",
+        3
+      ]
+    ]
+  },
+  "Configure image-editing workflows (inpainting, mask-based edits, prompt-driven modifications)": {
+    "pages": [
+      "L12"
+    ],
+    "checks": [
+      [
+        "L12",
+        0
+      ],
+      [
+        "L12",
+        3
+      ]
+    ]
+  },
+  "Configure model and agent deployments": {
+    "pages": [
+      "L02",
+      "L08"
+    ],
+    "checks": [
+      [
+        "L02",
+        0
+      ],
+      [
+        "L08",
+        0
+      ]
+    ]
+  },
+  "Configure safety filters, guardrails, risk detection, and content moderation": {
+    "pages": [
+      "L04"
+    ],
+    "checks": [
+      [
+        "L04",
+        0
+      ],
+      [
+        "L04",
+        1
+      ]
+    ]
+  },
+  "Configure security (managed identity, private networking, keyless credentials, role policies)": {
+    "pages": [
+      "L03"
+    ],
+    "checks": [
+      [
+        "L03",
+        2
+      ],
+      [
+        "L03",
+        3
+      ],
+      [
+        "L03",
+        4
+      ]
+    ]
+  },
+  "Configure semantic search, hybrid search, and vector search for grounding": {
+    "pages": [
+      "L19"
+    ],
+    "checks": [
+      [
+        "L19",
+        0
+      ],
+      [
+        "L19",
+        1
+      ],
+      [
+        "L19",
+        3
+      ]
+    ]
+  },
+  "Configure single-task and pro-mode Content Understanding pipelines": {
+    "pages": [
+      "L21"
+    ],
+    "checks": [
+      [
+        "L21",
+        3
+      ]
+    ]
+  },
+  "Connect retrieval pipelines directly to workflows and agent tools": {
+    "pages": [
+      "L19",
+      "L09"
+    ],
+    "checks": [
+      [
+        "L09",
+        3
+      ]
+    ]
+  },
+  "Customize language model outputs for domain tasks (compliance summarization, domain extraction)": {
+    "pages": [
+      "L15",
+      "L07"
+    ],
+    "checks": [
+      [
+        "L07",
+        3
+      ]
+    ]
+  },
+  "Define agent roles, goals, conversation-tracking approach, and tool schemas": {
+    "pages": [
+      "L08"
+    ],
+    "checks": [
+      [
+        "L08",
+        0
+      ]
+    ]
+  },
+  "Deploy and consume LLMs, small models, code models, and multimodal models": {
+    "pages": [
+      "L05"
+    ],
+    "checks": [
+      [
+        "L05",
+        0
+      ],
+      [
+        "L05",
+        1
+      ],
+      [
+        "L05",
+        2
+      ]
+    ]
+  },
+  "Design Azure infrastructure for AI apps and agent-based solutions": {
+    "pages": [
+      "L02",
+      "L03"
+    ],
+    "checks": []
+  },
+  "Design workflows, tool-augmented flows, and multistep reasoning pipelines": {
+    "pages": [
+      "L10",
+      "L06"
+    ],
+    "checks": [
+      [
+        "L06",
+        0
+      ],
+      [
+        "L10",
+        0
+      ]
+    ]
+  },
+  "Detect and mitigate indirect prompt injection using embedded text in images": {
+    "pages": [
+      "L14"
+    ],
+    "checks": [
+      [
+        "L14",
+        1
+      ],
+      [
+        "L14",
+        4
+      ]
+    ]
+  },
+  "Enable multimodal reasoning from audio inputs": {
+    "pages": [
+      "L17"
+    ],
+    "checks": []
+  },
+  "Enforce visual policy rules (watermarks, prohibited symbols, brand usage, inappropriate content)": {
+    "pages": [
+      "L14"
+    ],
+    "checks": [
+      [
+        "L14",
+        2
+      ],
+      [
+        "L14",
+        3
+      ]
+    ]
+  },
+  "Evaluate models and apps (fabrications, relevance, quality, safety)": {
+    "pages": [
+      "L11"
+    ],
+    "checks": [
+      [
+        "L11",
+        0
+      ],
+      [
+        "L11",
+        3
+      ]
+    ]
+  },
+  "Extract entities, topics, summaries, and structured JSON outputs using generative prompting and Foundry Tools": {
+    "pages": [
+      "L15"
+    ],
+    "checks": [
+      [
+        "L15",
+        2
+      ]
+    ]
+  },
+  "Extract information using multimodal pipelines that combine OCR, layout analysis, and field extraction": {
+    "pages": [
+      "L20",
+      "L21"
+    ],
+    "checks": [
+      [
+        "L20",
+        0
+      ]
+    ]
+  },
+  "Govern agent behavior with oversight modes, constraints, and tool-access controls": {
+    "pages": [
+      "L04",
+      "L09"
+    ],
+    "checks": [
+      [
+        "L09",
+        1
+      ]
+    ]
+  },
+  "Implement a solution that enables question-answering grounded in visual evidence": {
+    "pages": [
+      "L13"
+    ],
+    "checks": []
+  },
+  "Implement a solution that generates images from text prompts and reference media": {
+    "pages": [
+      "L12"
+    ],
+    "checks": []
+  },
+  "Implement a solution that generates videos from text prompts and reference media": {
+    "pages": [
+      "L12"
+    ],
+    "checks": [
+      [
+        "L12",
+        1
+      ],
+      [
+        "L12",
+        2
+      ]
+    ]
+  },
+  "Implement analyzers for structured or markdown outputs for downstream reasoning using Content Understanding": {
+    "pages": [
+      "L21"
+    ],
+    "checks": [
+      [
+        "L21",
+        0
+      ],
+      [
+        "L21",
+        2
+      ],
+      [
+        "L21",
+        4
+      ]
+    ]
+  },
+  "Implement auditing (trace logging, provenance metadata, approval workflows)": {
+    "pages": [
+      "L04"
+    ],
+    "checks": []
+  },
+  "Implement enrichment using custom or built-in skills for text, images, and layout": {
+    "pages": [
+      "L18"
+    ],
+    "checks": [
+      [
+        "L18",
+        1
+      ],
+      [
+        "L18",
+        4
+      ]
+    ]
+  },
+  "Implement filters to classify unsafe or disallowed visual content": {
+    "pages": [
+      "L14"
+    ],
+    "checks": [
+      [
+        "L14",
+        0
+      ]
+    ]
+  },
+  "Implement model reflection, chain-of-thought evaluations, and self-critique loops": {
+    "pages": [
+      "L11"
+    ],
+    "checks": [
+      [
+        "L11",
+        1
+      ]
+    ]
+  },
+  "Implement orchestrated multi-agent solutions": {
+    "pages": [
+      "L10"
+    ],
+    "checks": [
+      [
+        "L10",
+        0
+      ],
+      [
+        "L10",
+        1
+      ],
+      [
+        "L10",
+        3
+      ]
+    ]
+  },
+  "Implement retrieval-augmented generation (RAG) in an application": {
+    "pages": [
+      "L06"
+    ],
+    "checks": [
+      [
+        "L06",
+        1
+      ],
+      [
+        "L06",
+        2
+      ],
+      [
+        "L06",
+        3
+      ]
+    ]
+  },
+  "Implement solutions that identify objects, components, or regions within images or video": {
+    "pages": [
+      "L13"
+    ],
+    "checks": []
+  },
+  "Implement video analysis workflows to process and interpret video segments": {
+    "pages": [
+      "L13"
+    ],
+    "checks": [
+      [
+        "L13",
+        2
+      ]
+    ]
+  },
+  "Implement visual understanding by configuring Azure Content Understanding to extract visual characteristics": {
+    "pages": [
+      "L13",
+      "L21"
+    ],
+    "checks": [
+      [
+        "L13",
+        1
+      ]
+    ]
+  },
+  "Implement workflows to convert speech to text and text to speech for agentic interactions": {
+    "pages": [
+      "L17"
+    ],
+    "checks": [
+      [
+        "L17",
+        0
+      ],
+      [
+        "L17",
+        3
+      ]
+    ]
+  },
+  "Implement workflows to edit generated videos": {
+    "pages": [
+      "L12"
+    ],
+    "checks": [
+      [
+        "L12",
+        4
+      ]
+    ]
+  },
+  "Ingest and index content (documents, images, audio, and video)": {
+    "pages": [
+      "L18"
+    ],
+    "checks": [
+      [
+        "L18",
+        0
+      ],
+      [
+        "L18",
+        2
+      ]
+    ]
+  },
+  "Integrate Foundry projects with CI/CD pipelines": {
+    "pages": [
+      "L02"
+    ],
+    "checks": []
+  },
+  "Integrate agent tools (APIs, knowledge stores, search, content understanding, custom functions)": {
+    "pages": [
+      "L09"
+    ],
+    "checks": [
+      [
+        "L09",
+        0
+      ],
+      [
+        "L09",
+        2
+      ],
+      [
+        "L09",
+        3
+      ],
+      [
+        "L09",
+        4
+      ]
+    ]
+  },
+  "Integrate generative workflows into applications using Foundry SDKs and connectors": {
+    "pages": [
+      "L05"
+    ],
+    "checks": [
+      [
+        "L05",
+        0
+      ],
+      [
+        "L05",
+        3
+      ]
+    ]
+  },
+  "Integrate monitoring into deployed agents, evaluate agent behavior, and perform error analysis": {
+    "pages": [
+      "L11"
+    ],
+    "checks": [
+      [
+        "L11",
+        2
+      ]
+    ]
+  },
+  "Integrate speech as an agent modality, including custom speech models": {
+    "pages": [
+      "L17"
+    ],
+    "checks": [
+      [
+        "L17",
+        1
+      ],
+      [
+        "L17",
+        2
+      ]
+    ]
+  },
+  "Manage quotas, scaling, rate limits, and cost footprints": {
+    "pages": [
+      "L03"
+    ],
+    "checks": [
+      [
+        "L03",
+        0
+      ],
+      [
+        "L03",
+        1
+      ]
+    ]
+  },
+  "Monitor data ingestion quality, search index health, and relevance performance": {
+    "pages": [
+      "L18",
+      "L03"
+    ],
+    "checks": []
+  },
+  "Monitor model performance, drift, safety events, and grounding quality": {
+    "pages": [
+      "L03",
+      "L11"
+    ],
+    "checks": [
+      [
+        "L11",
+        0
+      ]
+    ]
+  },
+  "Orchestrate multiple models, flows, or hybrid LLM and rules engines": {
+    "pages": [
+      "L11",
+      "L10"
+    ],
+    "checks": [
+      [
+        "L11",
+        4
+      ]
+    ]
+  },
+  "Produce clean, grounded representations for agents and RAG using Content Understanding": {
+    "pages": [
+      "L21"
+    ],
+    "checks": [
+      [
+        "L21",
+        1
+      ]
+    ]
+  },
+  "Select and apply appropriate generation and editing controls provided by the platform": {
+    "pages": [
+      "L12"
+    ],
+    "checks": [
+      [
+        "L12",
+        2
+      ]
+    ]
+  },
+  "Set up observability (tracing, token analytics, safety signals, latency breakdowns)": {
+    "pages": [
+      "L11",
+      "L03"
+    ],
+    "checks": [
+      [
+        "L11",
+        2
+      ]
+    ]
+  },
+  "Translate speech into other languages using language models and Foundry Tools": {
+    "pages": [
+      "L16"
+    ],
+    "checks": [
+      [
+        "L16",
+        2
+      ]
+    ]
+  },
+  "Translate text using Azure Translator in Foundry Tools or LLM-powered translation flows": {
+    "pages": [
+      "L16"
+    ],
+    "checks": [
+      [
+        "L16",
+        0
+      ],
+      [
+        "L16",
+        1
+      ],
+      [
+        "L16",
+        3
+      ]
+    ]
+  },
+  "Tune generation behavior (prompt engineering and model parameters)": {
+    "pages": [
+      "L07"
+    ],
+    "checks": [
+      [
+        "L07",
+        0
+      ],
+      [
+        "L07",
+        1
+      ],
+      [
+        "L07",
+        2
+      ]
+    ]
+  }
+}

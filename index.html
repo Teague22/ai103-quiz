@@ -246,6 +246,16 @@ details.fold summary .mut{color:var(--mut);font-weight:550;font-size:13px;text-a
 .checkq{margin:0 0 18px}
 .checkq h3{color:var(--txt);font-size:16px;margin:0 0 10px;font-weight:700}
 .page-meta{color:var(--mut);font-size:13.5px;margin:0 0 10px}
+.skillrow{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px;margin:0 0 8px;min-width:0}
+.skillrow .dh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:14.5px}
+.skillrow .dh span:first-child{min-width:0;overflow-wrap:anywhere;font-weight:650}
+.skillrow .dh span:last-child{flex:none;color:var(--mut);text-align:right;white-space:nowrap}
+.skillrow small{display:block;color:var(--mut);margin-top:6px;overflow-wrap:anywhere}
+.mini i.weak,.skillrow .mini i.weak{background:var(--bad)}
+.mini i.shaky,.skillrow .mini i.shaky{background:var(--gold)}
+.mini i.fair,.skillrow .mini i.fair{background:var(--acc)}
+.note{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--card);border-left:4px solid var(--gold);overflow-wrap:anywhere}
+.note.bad{border-color:var(--bad)}
 </style></head><body>
 <div id="fx" aria-hidden="true"></div>
 <div id="live" class="sr" aria-live="polite"></div>
@@ -727,7 +737,7 @@ function home(){
     const answered=S.items.filter(it=>S.a[it.id]&&S.a[it.id].ans!=null).length;
     resume=`<button type="button" class="card resume" id="resume"><b>Resume</b><small>${esc(S.label)} · ${answered}/${S.items.length} answered</small></button><button type="button" class="link" id="discard">Discard unfinished session</button>`;
   }
-  const choices=`${resume}<div class="lbl"><span>Mixed set length</span></div><div class="seg" role="group" aria-label="Mixed set length">${[10,25,50].map(n=>`<button type="button" data-m="${n}" class="${pick.mixed===n?'sel':''}">${n}</button>`).join('')}</div><button type="button" class="card" id="mixed"><b>Mixed set (${pick.mixed})</b><small>Every domain, weighted like the exam. Misses and shaky answers come back more often.</small></button><button type="button" class="card" id="weak" ${weakIds.length?'':'disabled'}><b>Weak spots (${weakIds.length})</b><small>${weakIds.length?'Wrong last time, or right with confidence 3 or lower.':'Answer a few questions and misses collect here.'}</small></button><button type="button" class="card" id="domains"><b>By domain</b><small>One topic at a time.</small></button><button type="button" class="card" id="exam"><b>Practice exam (50)</b><small>Domain-weighted · 100 minutes · answers at the end · 70% to pass.</small></button><button type="button" class="card" id="learn"><b>Learn</b><small>${learnHomeHint()}</small></button>`;
+  const choices=`${resume}<div class="lbl"><span>Mixed set length</span></div><div class="seg" role="group" aria-label="Mixed set length">${[10,25,50].map(n=>`<button type="button" data-m="${n}" class="${pick.mixed===n?'sel':''}">${n}</button>`).join('')}</div><button type="button" class="card" id="mixed"><b>Mixed set (${pick.mixed})</b><small>Every domain, weighted like the exam. Misses and shaky answers come back more often.</small></button><button type="button" class="card" id="weak" ${weakIds.length?'':'disabled'}><b>Weak spots (${weakIds.length})</b><small>${weakIds.length?'Wrong last time, or right with confidence 3 or lower.':'Answer a few questions and misses collect here.'}</small></button><button type="button" class="card" id="weakest"><b>Weakest-areas test</b><small>${esc(weakestHint())}</small></button><button type="button" class="card" id="profile"><b>Study profile</b><small>${esc(profileHint())}</small></button><button type="button" class="card" id="domains"><b>By domain</b><small>One topic at a time.</small></button><button type="button" class="card" id="exam"><b>Practice exam (50)</b><small>Domain-weighted · 100 minutes · answers at the end · 70% to pass.</small></button><button type="button" class="card" id="learn"><b>Learn</b><small>${learnHomeHint()}</small></button>`;
   shell({top:stripHTML(),body:choices+statsFold(st,earned),dock:null});
   const fold=document.getElementById('fold');
   if(fold&&pick.statsOpen)fold.open=true;
@@ -739,6 +749,8 @@ function home(){
   app.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{pick.mixed=+b.dataset.m;home()});
   document.getElementById('mixed').onclick=()=>start('mixed',weightedPick(pick.mixed),`Mixed set (${pick.mixed})`);
   document.getElementById('weak').onclick=()=>{if(weakIds.length)start('weak',weightedSample(weakIds.map(x=>x.id),Math.min(50,weakIds.length)),'Weak spots')};
+  document.getElementById('weakest').onclick=startWeakest;
+  document.getElementById('profile').onclick=studyProfilePage;
   document.getElementById('domains').onclick=domains;
   document.getElementById('exam').onclick=()=>{if(confirm('Start a 50-question practice exam? You get 100 minutes and see answers only at the end.'))start('exam',examPick(),'Practice exam')};
   const learnBtn=document.getElementById('learn');if(learnBtn)learnBtn.onclick=learnHome;
@@ -998,6 +1010,7 @@ function countUp(el,n,total){
 async function results(viewOnly){
   stopTimer();
   const S=DB.session;if(!S)return home();
+  if(S.mode==='weakest')await Promise.all([loadSkillMap(),loadLearnContent()]);
   const rs=sessionResults(S),n=rs.filter(r=>r.right).length,weak=rs.filter(r=>!r.right||(r.confidence&&r.confidence<=3));
   const pct=rs.length?Math.round(100*n/rs.length):0;
   const lp=levelProgress(DB.game.xp||0);
@@ -1005,8 +1018,18 @@ async function results(viewOnly){
   let h=`<div class="big" id="scoreNum">0/${rs.length}</div><div class="sub">${pct}%${S.exam?` · ${pct>=70?'at or above':'below'} the 70% pass mark`:''}${S.timedOut?' · time ran out':''}<br>${weak.length} to revisit (wrong or confidence ≤ 3)</div>`;
   if(tracked)h+=`<div class="reward"><b>+${S.xpGained||0} XP</b><span>Best combo ×${S.bestCombo||0} · streak ${currentStreak()} · Lv ${lp.level} ${esc(lp.rank)}</span>${S.levelUp?`<span class="xptag">Level ${S.levelUp.level} · ${esc(S.levelUp.rank)}</span>`:''}</div>`;
   else h+=`<div class="reward"><span>Lv ${lp.level} ${esc(lp.rank)} · streak ${currentStreak()}</span></div>`;
+  if(S.mode==='weakest'&&S.fallback==='weak')h+=`<div class="note">Not enough data yet to know the weakest skills, so this set used Weak spots: questions missed last time, or right with confidence 3 or lower.</div>`;
   h+=`<h3>Domains</h3>`;
   for(const d in DOMAINS){const dr=rs.filter(r=>r.domain===d);if(dr.length)h+=`<div class="domline"><div class="dh"><span>${esc(DOMAINS[d])}</span><span>${dr.filter(r=>r.right).length}/${dr.length}</span></div></div>`}
+  let rec=[];
+  if(S.mode==='weakest'){
+    const p=studyProfile();
+    const named=Array.isArray(S.weakSkills)?p.all.filter(s=>S.weakSkills.indexOf(s.skill)>=0):[];
+    const rows=(named.length?named:weakSkillRows(p)).slice().sort((a,b)=>(b.weakness||0)-(a.weakness||0));
+    rec=suggestedReading(rows.length?rows:weakSkillRows(p));
+    h+=`<h3>Suggested reading</h3>`;
+    h+=readingHTML(rec,'No Learn pages mapped for these weak skills.');
+  }
   h+=`<h3>Questions</h3>`;
   h+=rs.map(r=>`<div class="row"><span class="ico">${r.right?'✅':(r.answer==null?'⬜':'❌')}</span><div>${r.n}. ${fmt(r.question)}${r.lucky?'<span class="tag">lucky?</span>':''}${r.xp?`<span class="tag">+${r.xp} XP</span>`:''}<small>${r.answer==null?'Not answered':'Your answer: '+fmt(r.answer)}${r.right?'':' · Correct: '+fmt(r.correct)}${r.confidence?' · confidence '+r.confidence:''}</small>${S.exam||!r.right||viewOnly?`<small>${fmt(BYID[r.id].e)}</small>`:''}</div></div>`).join('');
   shell({
@@ -1015,6 +1038,7 @@ async function results(viewOnly){
     body:h,
     dock:'<button type="button" class="btn sec" id="homeb">Home</button><button type="button" class="btn" id="share">Share / save</button>'
   });
+  if(S.mode==='weakest')bindReading(rec,()=>results(viewOnly));
   countUp(document.getElementById('scoreNum'),n,rs.length);
   const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
   if(!viewOnly&&!S.fxPlayed){
@@ -1045,9 +1069,14 @@ async function results(viewOnly){
 
 
 const LEARN_KEY='ai103learn_v1';
+const PROFILE_MIN=3;
 let LEARN_CONTENT=null;
 let learnLoad=null;
 let learnCombo=0;
+let SKILL_MAP=null;
+let skillMapLoad=null;
+let learnReturn=null;
+let learnFromSuggest=false;
 
 function defaultLearn(){return{pages:{}}}
 function readLearn(){
@@ -1104,6 +1133,247 @@ function loadLearnContent(){
     return LEARN_CONTENT;
   });
   return learnLoad;
+}
+function loadSkillMap(){
+  if(SKILL_MAP)return Promise.resolve(SKILL_MAP);
+  if(skillMapLoad)return skillMapLoad;
+  skillMapLoad=fetch('./skill-learn-map.json',{cache:'no-cache'}).then(res=>{
+    if(!res.ok)throw new Error('bad status');
+    return res.json();
+  }).then(data=>{
+    SKILL_MAP=data&&typeof data==='object'&&!Array.isArray(data)?data:{};
+    return SKILL_MAP;
+  }).catch(()=>{
+    SKILL_MAP={};
+    skillMapLoad=null;
+    return SKILL_MAP;
+  });
+  return skillMapLoad;
+}
+function quizEventsFor(id){
+  const h=DB.history[id];
+  if(!h||!h.attempts)return [];
+  if(Array.isArray(h.log)&&h.log.length){
+    return h.log.map(e=>({right:!!(e&&e.right),conf:e&&e.confidence!=null&&e.confidence!==''?Number(e.confidence):null}));
+  }
+  return [{right:!!h.lastRight,conf:h.lastConf==null?null:Number(h.lastConf)}];
+}
+function quizWeakness(right,conf){
+  if(!right)return 1;
+  const c=Number(conf);
+  if(!c)return 0.22;
+  if(c<=1)return 0.74;
+  if(c===2)return 0.6;
+  if(c===3)return 0.46;
+  if(c===4)return 0.14;
+  return 0.05;
+}
+function checkWeakness(right){return right?0.08:0.9}
+function strengthLabel(weakness){
+  if(weakness==null)return 'Not enough data';
+  if(weakness>=0.7)return 'Weak';
+  if(weakness>=0.4)return 'Shaky';
+  if(weakness>=0.2)return 'Fair';
+  return 'Strong';
+}
+function strengthClass(weakness){
+  if(weakness==null)return '';
+  if(weakness>=0.7)return 'weak';
+  if(weakness>=0.4)return 'shaky';
+  if(weakness>=0.2)return 'fair';
+  return '';
+}
+function studyProfile(){
+  const skills={};
+  Q.forEach(q=>{
+    if(!skills[q.skill])skills[q.skill]={skill:q.skill,domain:q.d,quizN:0,quizWeak:0,checkN:0,checkWeak:0,wrong:0,lowConf:0,failedChecks:0};
+  });
+  Q.forEach(q=>{
+    const s=skills[q.skill];
+    quizEventsFor(q.id).forEach(e=>{
+      s.quizN++;
+      s.quizWeak+=quizWeakness(e.right,e.conf);
+      if(!e.right)s.wrong++;
+      else if(e.conf!=null&&e.conf<=3)s.lowConf++;
+    });
+  });
+  const learn=learnState();
+  Object.keys(skills).forEach(skill=>{
+    const s=skills[skill];
+    const info=(SKILL_MAP&&SKILL_MAP[skill])||{pages:[],checks:[]};
+    (info.checks||[]).forEach(pair=>{
+      const pid=pair&&pair[0],qi=pair&&pair[1];
+      const page=learn.pages[pid];
+      const a=page&&page.answers&&(page.answers[qi]||page.answers[String(qi)]);
+      if(a&&a.checked){
+        s.checkN++;
+        s.checkWeak+=checkWeakness(!!a.right);
+        if(!a.right)s.failedChecks++;
+      }
+    });
+  });
+  const list=Object.keys(skills).map(k=>{
+    const s=skills[k],n=s.quizN+s.checkN;
+    const weakness=n?(s.quizWeak+s.checkWeak)/n:null;
+    return Object.assign(s,{n,weakness,strength:weakness==null?null:Math.round((1-weakness)*100)});
+  });
+  const evidenced=list.filter(s=>s.n>0).sort((a,b)=>b.weakness-a.weakness||b.n-a.n||a.skill.localeCompare(b.skill));
+  const totalN=evidenced.reduce((a,s)=>a+s.n,0);
+  const enough=totalN>=PROFILE_MIN;
+  const domains={};
+  for(const d in DOMAINS){
+    const ds=list.filter(s=>s.domain===d);
+    const n=ds.reduce((a,s)=>a+s.n,0);
+    const weakSum=ds.reduce((a,s)=>a+(s.weakness==null?0:s.weakness*s.n),0);
+    const weakness=n?weakSum/n:null;
+    domains[d]={name:DOMAINS[d],n,weakness,strength:weakness==null?null:Math.round((1-weakness)*100),skills:ds.filter(s=>s.n).length};
+  }
+  return{enough,totalN,min:PROFILE_MIN,skills:evidenced,all:list,domains};
+}
+function learnPageTitle(id){
+  const hit=allLearnPages().find(x=>x.page.id===id);
+  return hit?(hit.page.title||id):id;
+}
+function suggestedReading(skillRows,limit){
+  const out=[],seen=new Set();
+  (skillRows||[]).forEach(s=>{
+    const info=(SKILL_MAP&&SKILL_MAP[s.skill])||null;
+    if(!info)return;
+    const checks=Array.isArray(info.checks)?info.checks:[];
+    if(checks.length){
+      checks.forEach(pair=>{
+        const pid=pair&&pair[0],qi=pair&&pair[1];
+        if(!pid)return;
+        const key=pid+':'+qi;
+        if(seen.has(key))return;
+        seen.add(key);
+        out.push({pageId:pid,check:qi,skill:s.skill,title:learnPageTitle(pid)});
+      });
+    }else{
+      (info.pages||[]).forEach(pid=>{
+        if(!pid||seen.has(pid))return;
+        seen.add(pid);
+        out.push({pageId:pid,check:null,skill:s.skill,title:learnPageTitle(pid)});
+      });
+    }
+  });
+  return out.slice(0,limit||12);
+}
+function readingHTML(items,emptyText){
+  if(!items||!items.length)return `<p class="lead">${esc(emptyText||'No Learn pages mapped for these skills yet.')}</p>`;
+  return items.map((it,i)=>`<button type="button" class="card readlink" data-i="${i}"><b>${esc(it.title)}</b><small>${esc(it.pageId)}${it.check==null?'':' · knowledge check '+(Number(it.check)+1)} · ${esc(it.skill)}</small></button>`).join('');
+}
+function bindReading(items,ret){
+  app.querySelectorAll('.readlink').forEach(b=>b.onclick=()=>{
+    const it=items[+b.dataset.i];
+    if(it)openLearnTarget(it.pageId,it.check,ret);
+  });
+}
+function openLearnTarget(pageId,check,ret){
+  learnReturn=typeof ret==='function'?ret:null;
+  const go=()=>{
+    const hit=allLearnPages().find(x=>x.page.id===pageId);
+    if(!hit){
+      toast('That Learn page is not available');
+      const r=learnReturn;learnReturn=null;learnFromSuggest=false;
+      if(r)r();
+      return;
+    }
+    learnPage(hit.mi,hit.pi,{fromSuggest:true,check:typeof check==='number'?check:null});
+  };
+  if(LEARN_CONTENT)go();
+  else loadLearnContent().then(go);
+}
+function weakSkillRows(profile){
+  const rows=(profile.skills||[]).filter(s=>s.weakness>=0.4);
+  return rows.length?rows.slice(0,6):(profile.skills||[]).slice(0,4);
+}
+function profileHint(){
+  const p=studyProfile();
+  if(!p.enough)return p.totalN?`${p.totalN} result${p.totalN===1?'':'s'} so far. Need ${p.min} before strengths are shown.`:'Quiz answers, confidence, and Learn checks. Not enough data yet.';
+  const top=p.skills[0];
+  return top?`Weakest: ${top.skill}`:'Quiz answers, confidence, and Learn checks.';
+}
+function weakestHint(){
+  const p=studyProfile();
+  if(p.enough)return 'Ten questions from your weakest skills, with suggested reading at the end.';
+  const weakIds=Q.filter(x=>isWeak(DB.history[x.id]));
+  if(weakIds.length)return 'Not enough skill data yet. Uses Weak spots until the profile has more results.';
+  return 'Answer a few questions first so weakest skills can be chosen.';
+}
+function studyProfilePage(){
+  stopTimer();clearFx();
+  shell({top:'<button type="button" class="textbtn" id="home">Home</button><span class="grow">Study profile</span>',body:'<p class="lead">Loading study profile…</p>',dock:null});
+  document.getElementById('home').onclick=home;
+  Promise.all([loadSkillMap(),loadLearnContent()]).then(()=>{
+    if(!document.getElementById('home'))return;
+    const p=studyProfile();
+    let body='',rec=[];
+    if(!p.enough){
+      body=`<div class="note">Not enough data yet. Answer a few quiz questions, including a practice exam if you like, rate how sure you are, and try Learn knowledge checks. Weak areas appear here after at least ${p.min} results, so the strengths are not guessed.</div>`;
+      if(p.totalN)body+=`<p class="lead">${p.totalN} result${p.totalN===1?'':'s'} recorded so far.</p>`;
+    }else{
+      body+='<p class="lead">Weakest skills first. A correct answer with confidence 3 or lower counts as weak. Strength uses quiz answers, confidence ratings, and Learn knowledge checks.</p>';
+      body+='<h3>Domains</h3>';
+      for(const d of Object.keys(DOMAINS)){
+        const s=p.domains[d];
+        if(!s.n)body+=`<div class="domline"><div class="dh"><span>${esc(s.name)}</span><span>Not enough data</span></div></div>`;
+        else body+=`<div class="domline"><div class="dh"><span>${esc(s.name)}</span><span>${esc(strengthLabel(s.weakness))} · ${s.strength}%</span></div><div class="mini" role="progressbar" aria-valuenow="${s.strength}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(s.name)} strength"><i class="${strengthClass(s.weakness)}" style="width:${s.strength}%"></i></div></div>`;
+      }
+      body+='<h3>Skills</h3>';
+      p.skills.forEach(s=>{
+        const bits=[DOMAINS[s.domain]||s.domain,s.quizN+' quiz',s.checkN+' Learn'];
+        if(s.wrong)bits.push(s.wrong+' wrong');
+        if(s.lowConf)bits.push(s.lowConf+' low confidence');
+        if(s.failedChecks)bits.push(s.failedChecks+' failed check');
+        body+=`<div class="skillrow"><div class="dh"><span>${esc(s.skill)}</span><span>${esc(strengthLabel(s.weakness))} · ${s.strength}%</span></div><div class="mini" role="progressbar" aria-valuenow="${s.strength}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(s.skill)} strength"><i class="${strengthClass(s.weakness)}" style="width:${s.strength}%"></i></div><small>${esc(bits.join(' · '))}</small></div>`;
+      });
+      rec=suggestedReading(weakSkillRows(p));
+      body+='<h3>Suggested reading</h3>';
+      body+=readingHTML(rec,'No Learn pages mapped for the current weak skills.');
+    }
+    shell({top:'<button type="button" class="textbtn" id="home">Home</button><span class="grow">Study profile</span>',body,dock:null});
+    document.getElementById('home').onclick=home;
+    bindReading(rec,studyProfilePage);
+    const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
+  });
+}
+function weakestNeedData(){
+  stopTimer();clearFx();
+  shell({
+    top:'<button type="button" class="textbtn" id="home">Home</button><span class="grow">Weakest areas</span>',
+    body:'<div class="note">Not enough data yet to know your weakest skills. Answer some quiz questions, rate your confidence, or try Learn knowledge checks. Weak spots will be used once misses are recorded.</div><button type="button" class="card" id="gomixed"><b>Start a mixed set</b><small>Every domain, weighted like the exam.</small></button>',
+    dock:null
+  });
+  document.getElementById('home').onclick=home;
+  document.getElementById('gomixed').onclick=()=>start('mixed',weightedPick(pick.mixed),`Mixed set (${pick.mixed})`);
+}
+function startWeakest(){
+  Promise.all([loadSkillMap(),loadLearnContent()]).then(()=>{
+    const p=studyProfile();
+    if(!p.enough){
+      const weakIds=Q.filter(x=>isWeak(DB.history[x.id]));
+      if(weakIds.length){
+        toast('Not enough data for weakest skills yet. Using Weak spots.');
+        start('weakest',weightedSample(weakIds.map(x=>x.id),Math.min(10,weakIds.length)),'Weakest areas');
+        DB.session.fallback='weak';
+        save();
+        return;
+      }
+      weakestNeedData();
+      return;
+    }
+    const rows=weakSkillRows(p);
+    const names=rows.map(s=>s.skill);
+    const pool=Q.filter(q=>names.indexOf(q.skill)>=0).map(q=>q.id);
+    if(!pool.length){
+      weakestNeedData();
+      return;
+    }
+    start('weakest',weightedSample(pool,Math.min(10,pool.length)),'Weakest areas');
+    DB.session.weakSkills=names;
+    save();
+  });
 }
 function safeHref(url){
   const u=String(url||'').trim();
@@ -1260,6 +1530,7 @@ function recordLearnAnswer(page,qi,choice){
 }
 function learnHome(){
   stopTimer();clearFx();
+  learnReturn=null;learnFromSuggest=false;
   shell({top:'<button type="button" class="textbtn" id="home">Home</button><span class="grow">Learn</span>',body:'<p class="lead">Loading reading…</p>',dock:null});
   document.getElementById('home').onclick=home;
   loadLearnContent().then(mods=>{
@@ -1311,6 +1582,8 @@ function learnPage(mi,pi,opts){
   const mod=(LEARN_CONTENT||[])[mi];
   const page=mod&&(mod.pages||[])[pi];
   if(!page)return learnHome();
+  if(opts.fromSuggest)learnFromSuggest=true;
+  else if(!opts.keep&&opts.reveal==null)learnFromSuggest=false;
   if(!opts.keep){
     learnCombo=0;
     const prog=pageProgress(page.id);
@@ -1347,11 +1620,12 @@ function learnPage(mi,pi,opts){
     top:`<button type="button" class="textbtn" id="back">Back</button><span class="grow">${esc(page.id)}</span>`,
     bar:sc.total?Math.round(100*sc.answered/sc.total):0,
     body,
-    dock:'<button type="button" class="btn" id="done">Back to pages</button>'
+    dock:`<button type="button" class="btn" id="done">${learnFromSuggest?'Back':'Back to pages'}</button>`
   });
   const scroller=document.getElementById('scroller');
   if(kept!=null)scroller.scrollTop=kept;
   else if(typeof opts.reveal==='number'){const el=document.getElementById('cq'+opts.reveal);if(el)scrollToEl(el.querySelector('.fb')||el)}
+  else if(typeof opts.check==='number'){const el=document.getElementById('cq'+opts.check);if(el)scrollToEl(el);else scroller.scrollTop=0}
   else scroller.scrollTop=0;
   fitReadingTables();
   if(typeof opts.reveal==='number'){
@@ -1371,16 +1645,21 @@ function learnPage(mi,pi,opts){
   app.querySelectorAll('.checkq .opt').forEach(b=>b.onclick=()=>{
     const y=document.getElementById('scroller').scrollTop;
     recordLearnAnswer(page,+b.dataset.qi,+b.dataset.j);
-    learnPage(mi,pi,{keep:y,reveal:+b.dataset.qi});
+    learnPage(mi,pi,{keep:y,reveal:+b.dataset.qi,fromSuggest:learnFromSuggest});
   });
-  document.getElementById('back').onclick=()=>learnModule(mi);
-  document.getElementById('done').onclick=()=>learnModule(mi);
+  const leaveLearn=()=>{
+    if(learnFromSuggest&&learnReturn){const r=learnReturn;learnReturn=null;learnFromSuggest=false;r();return}
+    learnReturn=null;learnFromSuggest=false;
+    learnModule(mi);
+  };
+  document.getElementById('back').onclick=leaveLearn;
+  document.getElementById('done').onclick=leaveLearn;
 }
 
 function startApp(){
   boot();
   if(location.hash==='#test'){
-    window.__quiz={DB,Q,BYID,pickWeighted,qWeight,fullExport,domainStats,levelProgress,isWeak,start,examPick,weightedPick,burst,gameExport,isHardId};
+    window.__quiz={DB,Q,BYID,pickWeighted,qWeight,fullExport,domainStats,levelProgress,isWeak,start,examPick,weightedPick,burst,gameExport,isHardId,studyProfile,suggestedReading,startWeakest,loadSkillMap,loadLearnContent};
   }
   syncViewport();
   window.addEventListener('resize',syncViewport);
@@ -1391,7 +1670,7 @@ function startApp(){
   }
   render();
 }
-loadHarderQuestions().then(startApp);
+Promise.all([loadHarderQuestions(),loadSkillMap(),loadLearnContent()]).then(startApp);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.protocol==='http:')){
   let hadController=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
