@@ -256,6 +256,9 @@ details.fold summary .mut{color:var(--mut);font-weight:550;font-size:13px;text-a
 .mini i.fair,.skillrow .mini i.fair{background:var(--acc)}
 .note{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--card);border-left:4px solid var(--gold);overflow-wrap:anywhere}
 .note.bad{border-color:var(--bad)}
+.field{display:block;width:100%;min-height:48px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--txt);margin:0 0 10px}
+.fieldlbl{display:block;color:var(--mut);font-size:14px;margin:4px 0 6px}
+.syncnote{color:var(--mut);font-size:13px;margin:0 0 10px;overflow-wrap:anywhere}
 </style></head><body>
 <div id="fx" aria-hidden="true"></div>
 <div id="live" class="sr" aria-live="polite"></div>
@@ -424,10 +427,18 @@ function seedGame(history){
   g.streak=st.streak;g.longestStreak=st.longest;g.lastStudyDate=st.last;
   return g;
 }
-function readStorage(){
+function currentProfile(){
+  try{
+    const raw=localStorage.getItem('ai103profile_v1');
+    const p=raw?JSON.parse(raw):null;
+    if(p&&typeof p==='object'&&typeof p.id==='string'&&p.id)return{id:p.id,displayName:typeof p.displayName==='string'?p.displayName:''};
+  }catch(e){}
+  return null;
+}
+function bankStorageKey(){const p=currentProfile();return p?KEY+':'+p.id:KEY}
+function parseBank(raw){
   let s={},parsed=true;
   try{
-    const raw=localStorage.getItem(KEY);
     if(raw)s=JSON.parse(raw);
     if(!s||typeof s!=='object'){s={};parsed=false}
   }catch(e){s={};parsed=false}
@@ -437,11 +448,17 @@ function readStorage(){
   const game=hadGame?normalizeGame(s.game):(Object.keys(history).length?seedGame(history):defaultGame());
   return{db:{history,session:s.session||null,sessions,game},seeded:!hadGame&&Object.keys(history).length>0,parsed};
 }
+function readStorage(){
+  try{return parseBank(localStorage.getItem(bankStorageKey()))}
+  catch(e){return parseBank(null)}
+}
 let DB;
+let syncHold=false;
 function save(){
   if(!saveEnabled)return;
-  try{localStorage.setItem(KEY,JSON.stringify({history:DB.history,session:DB.session,sessions:DB.sessions,game:DB.game}))}
+  try{localStorage.setItem(bankStorageKey(),JSON.stringify({history:DB.history,session:DB.session,sessions:DB.sessions,game:DB.game}))}
   catch(e){toast('Could not save progress')}
+  if(!syncHold)scheduleProfileSync();
 }
 function currentStreak(){
   const g=DB.game;if(!g||!g.lastStudyDate)return 0;
@@ -737,7 +754,11 @@ function home(){
     const answered=S.items.filter(it=>S.a[it.id]&&S.a[it.id].ans!=null).length;
     resume=`<button type="button" class="card resume" id="resume"><b>Resume</b><small>${esc(S.label)} · ${answered}/${S.items.length} answered</small></button><button type="button" class="link" id="discard">Discard unfinished session</button>`;
   }
-  const choices=`${resume}<div class="lbl"><span>Mixed set length</span></div><div class="seg" role="group" aria-label="Mixed set length">${[10,25,50].map(n=>`<button type="button" data-m="${n}" class="${pick.mixed===n?'sel':''}">${n}</button>`).join('')}</div><button type="button" class="card" id="mixed"><b>Mixed set (${pick.mixed})</b><small>Every domain, weighted like the exam. Misses and shaky answers come back more often.</small></button><button type="button" class="card" id="weak" ${weakIds.length?'':'disabled'}><b>Weak spots (${weakIds.length})</b><small>${weakIds.length?'Wrong last time, or right with confidence 3 or lower.':'Answer a few questions and misses collect here.'}</small></button><button type="button" class="card" id="weakest"><b>Weakest-areas test</b><small>${esc(weakestHint())}</small></button><button type="button" class="card" id="profile"><b>Study profile</b><small>${esc(profileHint())}</small></button><button type="button" class="card" id="domains"><b>By domain</b><small>One topic at a time.</small></button><button type="button" class="card" id="exam"><b>Practice exam (50)</b><small>Domain-weighted · 100 minutes · answers at the end · 70% to pass.</small></button><button type="button" class="card" id="learn"><b>Learn</b><small>${learnHomeHint()}</small></button>`;
+  const who=currentProfile();
+  const account=who
+    ?`<button type="button" class="card" id="account"><b>Signed in as ${esc(who.displayName||'profile')}</b><small>${esc(syncStatusText())}</small></button>`
+    :`<button type="button" class="card" id="signin"><b>Sign in</b><small>Name and a short PIN. The same name and PIN on another device loads that progress.</small></button>`;
+  const choices=`${account}${resume}<div class="lbl"><span>Mixed set length</span></div><div class="seg" role="group" aria-label="Mixed set length">${[10,25,50].map(n=>`<button type="button" data-m="${n}" class="${pick.mixed===n?'sel':''}">${n}</button>`).join('')}</div><button type="button" class="card" id="mixed"><b>Mixed set (${pick.mixed})</b><small>Every domain, weighted like the exam. Misses and shaky answers come back more often.</small></button><button type="button" class="card" id="weak" ${weakIds.length?'':'disabled'}><b>Weak spots (${weakIds.length})</b><small>${weakIds.length?'Wrong last time, or right with confidence 3 or lower.':'Answer a few questions and misses collect here.'}</small></button><button type="button" class="card" id="weakest"><b>Weakest-areas test</b><small>${esc(weakestHint())}</small></button><button type="button" class="card" id="profile"><b>Study profile</b><small>${esc(profileHint())}</small></button><button type="button" class="card" id="domains"><b>By domain</b><small>One topic at a time.</small></button><button type="button" class="card" id="exam"><b>Practice exam (50)</b><small>Domain-weighted · 100 minutes · answers at the end · 70% to pass.</small></button><button type="button" class="card" id="learn"><b>Learn</b><small>${learnHomeHint()}</small></button>`;
   shell({top:stripHTML(),body:choices+statsFold(st,earned),dock:null});
   const fold=document.getElementById('fold');
   if(fold&&pick.statsOpen)fold.open=true;
@@ -754,6 +775,8 @@ function home(){
   document.getElementById('domains').onclick=domains;
   document.getElementById('exam').onclick=()=>{if(confirm('Start a 50-question practice exam? You get 100 minutes and see answers only at the end.'))start('exam',examPick(),'Practice exam')};
   const learnBtn=document.getElementById('learn');if(learnBtn)learnBtn.onclick=learnHome;
+  const signinBtn=document.getElementById('signin');if(signinBtn)signinBtn.onclick=()=>signInPage();
+  const accountBtn=document.getElementById('account');if(accountBtn)accountBtn.onclick=accountPage;
   const ex=document.getElementById('export');if(ex)ex.onclick=()=>shareJSON(fullExport(),'ai103-progress.json');
   const lr=document.getElementById('lastres');if(lr)lr.onclick=()=>{const last=DB.sessions[DB.sessions.length-1];if(!last)return;if(DB.session&&!DB.session.finished)parked=DB.session;DB.session=last;results(true)};
   const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
@@ -1079,18 +1102,23 @@ let learnReturn=null;
 let learnFromSuggest=false;
 
 function defaultLearn(){return{pages:{}}}
-function readLearn(){
+function learnStorageKey(){const p=currentProfile();return p?LEARN_KEY+':'+p.id:LEARN_KEY}
+function parseLearn(raw){
   try{
-    const raw=localStorage.getItem(LEARN_KEY);
     const s=raw?JSON.parse(raw):{};
     if(!s||typeof s!=='object')return defaultLearn();
     const pages=s.pages&&typeof s.pages==='object'&&!Array.isArray(s.pages)?s.pages:{};
     return{pages};
   }catch(e){return defaultLearn()}
 }
+function readLearn(){
+  try{return parseLearn(localStorage.getItem(learnStorageKey()))}
+  catch(e){return defaultLearn()}
+}
 function saveLearn(state){
-  try{localStorage.setItem(LEARN_KEY,JSON.stringify(state))}
+  try{localStorage.setItem(learnStorageKey(),JSON.stringify(state))}
   catch(e){toast('Could not save Learn progress')}
+  if(!syncHold)scheduleProfileSync();
 }
 function learnState(){return readLearn()}
 function pageProgress(id){
@@ -1517,6 +1545,7 @@ function recordLearnAnswer(page,qi,choice){
   save();
   const result={
     checked:true,choice,right,xp,combo:learnCombo,
+    at:new Date().toISOString(),
     levelUp:after.level>before.level?{level:after.level,rank:after.rank}:null,
     streakHit:streakHit||0,
     newBadges:newBadges.map(b=>b.name),
@@ -1666,10 +1695,390 @@ function learnPage(mi,pi,opts){
   document.getElementById('done').onclick=leaveLearn;
 }
 
+const PROFILE_SESSION_KEY='ai103profile_v1';
+const GUEST_MIGRATED_KEY='ai103guest_migrated_v1';
+const SYNC_PENDING_KEY='ai103sync_pending_v1';
+const MANTLE_BASE='https://mantledb.sh/v2/ai103quiz-progress-7f3c/profiles/';
+const MANTLE_LIMIT=65536;
+let syncTimer=null;
+let syncing=false;
+let syncQueued=false;
+let lastSyncNote='';
+
+function cloneJSON(v){return v==null?v:JSON.parse(JSON.stringify(v))}
+function ts(v){const t=v?Date.parse(v):0;return isNaN(t)?0:t}
+function laterISO(a,b){return ts(a)>=ts(b)?(a||b||null):(b||a||null)}
+function earlierISO(a,b){
+  if(!a)return b||null;
+  if(!b)return a||null;
+  return ts(a)<=ts(b)?a:b;
+}
+function histStamp(h){
+  if(!h)return 0;
+  const last=ts(h.lastAt);
+  if(last)return last;
+  if(Array.isArray(h.log)&&h.log.length){
+    const e=h.log[h.log.length-1];
+    return ts(e&&e.at);
+  }
+  return 0;
+}
+function pickHistory(a,b){
+  if(!a||typeof a!=='object')return b&&typeof b==='object'?cloneJSON(b):null;
+  if(!b||typeof b!=='object')return cloneJSON(a);
+  const aa=Math.max(0,Number(a.attempts)||0),ba=Math.max(0,Number(b.attempts)||0);
+  if(aa!==ba)return cloneJSON(aa>ba?a:b);
+  const ta=histStamp(a),tb=histStamp(b);
+  if(ta!==tb)return cloneJSON(ta>tb?a:b);
+  const la=Array.isArray(a.log)?a.log.length:0,lb=Array.isArray(b.log)?b.log.length:0;
+  if(la!==lb)return cloneJSON(la>lb?a:b);
+  return cloneJSON(a);
+}
+function sessionStamp(s){return ts(s&& (s.endedAt||s.startedAt))}
+function sessionKey(s){
+  if(!s||typeof s!=='object')return '';
+  if(s.sid)return 'sid:'+s.sid;
+  return 'x:'+(s.startedAt||'')+'|'+(s.mode||'')+'|'+(s.label||'');
+}
+function sessionWeight(s){
+  if(!s||typeof s!=='object')return 0;
+  let n=s.finished?1000:0;
+  const ans=s.a&&typeof s.a==='object'?Object.keys(s.a).length:0;
+  return n+ans+(Array.isArray(s.items)?s.items.length:0);
+}
+function pickSession(a,b){
+  if(!a)return b?cloneJSON(b):null;
+  if(!b)return cloneJSON(a);
+  const aw=sessionWeight(a),bw=sessionWeight(b);
+  if(aw!==bw)return cloneJSON(aw>bw?a:b);
+  return cloneJSON(sessionStamp(b)>sessionStamp(a)?b:a);
+}
+function mergeSessions(a,b){
+  const map={};
+  (Array.isArray(a)?a:[]).concat(Array.isArray(b)?b:[]).forEach(s=>{
+    const k=sessionKey(s);if(!k)return;
+    map[k]=map[k]?pickSession(map[k],s):cloneJSON(s);
+  });
+  return Object.keys(map).map(k=>map[k]).sort((x,y)=>sessionStamp(x)-sessionStamp(y)).slice(-30);
+}
+function mergeGame(a,b){
+  const ga=normalizeGame(a),gb=normalizeGame(b);
+  const badges={};
+  const ids=new Set([...Object.keys(ga.badges||{}),...Object.keys(gb.badges||{})]);
+  ids.forEach(id=>{
+    const x=ga.badges[id],y=gb.badges[id];
+    if(x&&y)badges[id]=typeof x==='string'&&typeof y==='string'?earlierISO(x,y):(x||y);
+    else badges[id]=x||y;
+  });
+  const aDate=ga.lastStudyDate||'',bDate=gb.lastStudyDate||'';
+  let lastStudyDate=null,streak=0;
+  if(aDate===bDate){lastStudyDate=aDate||null;streak=Math.max(ga.streak||0,gb.streak||0)}
+  else if(aDate>bDate){lastStudyDate=ga.lastStudyDate;streak=ga.streak||0}
+  else{lastStudyDate=gb.lastStudyDate;streak=gb.streak||0}
+  return normalizeGame({
+    xp:Math.max(ga.xp||0,gb.xp||0),
+    bestCombo:Math.max(ga.bestCombo||0,gb.bestCombo||0),
+    lastStudyDate,
+    streak,
+    longestStreak:Math.max(ga.longestStreak||0,gb.longestStreak||0,ga.streak||0,gb.streak||0),
+    badges,
+    confidentCorrects:Math.max(ga.confidentCorrects||0,gb.confidentCorrects||0),
+    comebacks:Math.max(ga.comebacks||0,gb.comebacks||0)
+  });
+}
+function mergeBank(a,b){
+  const left=a&&typeof a==='object'?a:{history:{},session:null,sessions:[],game:defaultGame()};
+  const right=b&&typeof b==='object'?b:{history:{},session:null,sessions:[],game:defaultGame()};
+  const history={};
+  const ids=new Set([...Object.keys(left.history||{}),...Object.keys(right.history||{})]);
+  ids.forEach(id=>{
+    const picked=pickHistory(left.history&&left.history[id],right.history&&right.history[id]);
+    if(picked)history[id]=picked;
+  });
+  const sessions=mergeSessions(left.sessions,right.sessions);
+  let session=null;
+  const ls=left.session,rs=right.session;
+  if(ls&&!ls.finished&&!(rs&&!rs.finished))session=cloneJSON(ls);
+  else if(rs&&!rs.finished&&!(ls&&!ls.finished))session=cloneJSON(rs);
+  else session=pickSession(ls,rs);
+  return{history,session,sessions,game:mergeGame(left.game,right.game)};
+}
+function pickCheck(a,b,pageA,pageB){
+  if(!a||typeof a!=='object')return b&&typeof b==='object'?cloneJSON(b):null;
+  if(!b||typeof b!=='object')return cloneJSON(a);
+  const ac=!!a.checked,bc=!!b.checked;
+  if(ac&&!bc)return cloneJSON(a);
+  if(bc&&!ac)return cloneJSON(b);
+  const ta=ts(a.at),tb=ts(b.at);
+  if(ta&&tb&&ta!==tb)return cloneJSON(ta>tb?a:b);
+  if(!!a.right!==!!b.right)return cloneJSON(a.right?a:b);
+  const pa=ts(pageA&&(pageA.completedAt||pageA.readAt));
+  const pb=ts(pageB&&(pageB.completedAt||pageB.readAt));
+  if(pa!==pb)return cloneJSON(pb>pa?b:a);
+  return cloneJSON(a);
+}
+function mergePage(a,b){
+  if(!a||typeof a!=='object')return b&&typeof b==='object'?cloneJSON(b):{};
+  if(!b||typeof b!=='object')return cloneJSON(a);
+  const answers={};
+  const left=a.answers&&typeof a.answers==='object'?a.answers:{};
+  const right=b.answers&&typeof b.answers==='object'?b.answers:{};
+  const keys=new Set([...Object.keys(left),...Object.keys(right)]);
+  keys.forEach(k=>{
+    const picked=pickCheck(left[k],right[k],a,b);
+    if(picked)answers[k]=picked;
+  });
+  let answered=0,score=0,total=Math.max(Number(a.total)||0,Number(b.total)||0,0);
+  Object.keys(answers).forEach(k=>{
+    const item=answers[k];
+    if(item&&item.checked){answered++;if(item.right)score++}
+  });
+  if(!total)total=Math.max(Number(a.answered)||0,Number(b.answered)||0,answered);
+  return{
+    read:!!(a.read||b.read),
+    readAt:earlierISO(a.readAt,b.readAt),
+    answers,
+    score,
+    answered,
+    total,
+    completedAt:answered&&total&&answered>=total?laterISO(a.completedAt,b.completedAt):(a.completedAt||b.completedAt||null)
+  };
+}
+function mergeLearn(a,b){
+  const left=a&&a.pages&&typeof a.pages==='object'?a.pages:{};
+  const right=b&&b.pages&&typeof b.pages==='object'?b.pages:{};
+  const pages={};
+  const ids=new Set([...Object.keys(left),...Object.keys(right)]);
+  ids.forEach(id=>{pages[id]=mergePage(left[id],right[id])});
+  return{pages};
+}
+function readGuestBank(){
+  try{return parseBank(localStorage.getItem(KEY)).db}
+  catch(e){return parseBank(null).db}
+}
+function readGuestLearn(){
+  try{return parseLearn(localStorage.getItem(LEARN_KEY))}
+  catch(e){return defaultLearn()}
+}
+function guestHasProgress(){
+  const bank=readGuestBank(),learn=readGuestLearn();
+  if(bank.history&&Object.keys(bank.history).length)return true;
+  if(bank.sessions&&bank.sessions.length)return true;
+  if(bank.session)return true;
+  if(bank.game&&(bank.game.xp||bank.game.streak||Object.keys(bank.game.badges||{}).length))return true;
+  return !!(learn.pages&&Object.keys(learn.pages).length);
+}
+function writeProfileLocal(id,bank,learn){
+  localStorage.setItem(KEY+':'+id,JSON.stringify({history:bank.history,session:bank.session,sessions:bank.sessions,game:bank.game}));
+  localStorage.setItem(LEARN_KEY+':'+id,JSON.stringify(learn&&learn.pages?learn:{pages:{}}));
+}
+function readProfileLocal(id){
+  let bank=parseBank(null).db,learn=defaultLearn();
+  try{bank=parseBank(localStorage.getItem(KEY+':'+id)).db}catch(e){}
+  try{learn=parseLearn(localStorage.getItem(LEARN_KEY+':'+id))}catch(e){}
+  return{bank,learn};
+}
+function setProfileSession(profile){
+  if(!profile)localStorage.removeItem(PROFILE_SESSION_KEY);
+  else localStorage.setItem(PROFILE_SESSION_KEY,JSON.stringify({id:profile.id,displayName:profile.displayName||''}));
+}
+function markSyncPending(id){try{localStorage.setItem(SYNC_PENDING_KEY,id||'')}catch(e){}}
+function clearSyncPending(){try{localStorage.removeItem(SYNC_PENDING_KEY)}catch(e){}}
+function syncStatusText(){
+  if(!currentProfile())return '';
+  if(!navigator.onLine)return 'Offline. Progress stays on this device and syncs when you are back online.';
+  if(lastSyncNote)return lastSyncNote;
+  if(localStorage.getItem(SYNC_PENDING_KEY))return 'Waiting to sync progress.';
+  return 'Progress follows this name and PIN across devices.';
+}
+async function profileIdFor(name,pin){
+  const raw=String(name||'').trim().toLowerCase()+'\n'+String(pin||'');
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
+  return[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function mantleUrl(id){return MANTLE_BASE+id}
+function currentPayload(){
+  const who=currentProfile();
+  return{
+    displayName:who&&who.displayName?who.displayName:'',
+    updatedAt:new Date().toISOString(),
+    bank:{history:DB.history,session:DB.session,sessions:DB.sessions,game:DB.game},
+    learn:readLearn()
+  };
+}
+function payloadBytes(payload){return new TextEncoder().encode(JSON.stringify(payload)).length}
+function applyMergedProgress(bank,learn){
+  syncHold=true;
+  try{
+    DB={history:bank.history||{},session:bank.session||null,sessions:Array.isArray(bank.sessions)?bank.sessions:[],game:normalizeGame(bank.game)};
+    saveEnabled=true;
+    save();
+    saveLearn(learn&&learn.pages?learn:{pages:{}});
+  }finally{syncHold=false}
+}
+async function fetchRemoteProfile(id){
+  const res=await fetch(mantleUrl(id),{method:'GET',headers:{'Accept':'application/json'},cache:'no-store'});
+  if(res.status===404)return{missing:true,data:null};
+  if(!res.ok)throw new Error('read '+res.status);
+  const data=await res.json();
+  if(!data||typeof data!=='object')return{missing:true,data:null};
+  return{missing:false,data};
+}
+async function pushRemoteProfile(id,payload){
+  const bytes=payloadBytes(payload);
+  if(bytes>MANTLE_LIMIT){
+    const err=new Error('too-large');
+    err.code='too-large';
+    err.bytes=bytes;
+    throw err;
+  }
+  const res=await fetch(mantleUrl(id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
+  if(res.status===413){
+    const err=new Error('too-large');
+    err.code='too-large';
+    throw err;
+  }
+  if(!res.ok)throw new Error('write '+res.status);
+  return res.json().catch(()=>({success:true}));
+}
+function tooLargeMessage(){return 'Progress is too large to sync (64 KB limit). It is saved on this device.'}
+async function syncProfile(opts){
+  opts=opts||{};
+  const who=currentProfile();
+  if(!who)return{ok:false,reason:'signed-out'};
+  if(syncing){syncQueued=true;return{ok:false,reason:'busy'}}
+  if(!navigator.onLine){
+    markSyncPending(who.id);
+    lastSyncNote='Offline. Progress stays on this device and syncs when you are back online.';
+    return{ok:false,reason:'offline'};
+  }
+  syncing=true;
+  try{
+    let remote=null;
+    try{remote=await fetchRemoteProfile(who.id)}
+    catch(e){
+      markSyncPending(who.id);
+      lastSyncNote='Could not reach sync. Progress is saved on this device.';
+      if(opts.reason==='signin')toast(lastSyncNote);
+      return{ok:false,reason:'network'};
+    }
+    let bank={history:DB.history,session:DB.session,sessions:DB.sessions,game:DB.game};
+    let learn=readLearn();
+    if(remote&&remote.data){
+      const rb=remote.data.bank&&typeof remote.data.bank==='object'?remote.data.bank:{};
+      const rl=remote.data.learn&&typeof remote.data.learn==='object'?remote.data.learn:{pages:{}};
+      bank=mergeBank(bank,parseBank(JSON.stringify(rb)).db);
+      learn=mergeLearn(learn,parseLearn(JSON.stringify(rl)));
+      applyMergedProgress(bank,learn);
+      if(remote.data.displayName&&!who.displayName){
+        setProfileSession({id:who.id,displayName:remote.data.displayName});
+      }
+    }
+    const payload=currentPayload();
+    try{
+      await pushRemoteProfile(who.id,payload);
+      clearSyncPending();
+      lastSyncNote='Progress synced.';
+      return{ok:true};
+    }catch(e){
+      if(e&&e.code==='too-large'){
+        lastSyncNote=tooLargeMessage();
+        toast(tooLargeMessage());
+        markSyncPending(who.id);
+        return{ok:false,reason:'too-large'};
+      }
+      markSyncPending(who.id);
+      lastSyncNote='Could not sync. Progress is saved on this device.';
+      if(opts.reason==='signin'||opts.reason==='online')toast(lastSyncNote);
+      return{ok:false,reason:'network'};
+    }
+  }finally{
+    syncing=false;
+    if(syncQueued){syncQueued=false;scheduleProfileSync()}
+  }
+}
+function scheduleProfileSync(){
+  if(!currentProfile())return;
+  markSyncPending(currentProfile().id);
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(()=>{syncProfile({reason:'save'})},700);
+}
+function reloadActiveProgress(){
+  boot();
+  parked=null;
+  learnCombo=0;
+}
+async function signInWith(name,pin){
+  const displayName=String(name||'').trim();
+  const secret=String(pin||'').trim();
+  if(!displayName)throw new Error('Enter a name.');
+  if(!/^\d{4,8}$/.test(secret))throw new Error('Use a PIN of 4 to 8 digits.');
+  const id=await profileIdFor(displayName,secret);
+  let local=readProfileLocal(id);
+  const firstDeviceSignIn=!localStorage.getItem(GUEST_MIGRATED_KEY);
+  if(firstDeviceSignIn&&guestHasProgress()){
+    local={bank:mergeBank(local.bank,readGuestBank()),learn:mergeLearn(local.learn,readGuestLearn())};
+  }
+  writeProfileLocal(id,local.bank,local.learn);
+  setProfileSession({id,displayName});
+  if(firstDeviceSignIn){
+    try{localStorage.setItem(GUEST_MIGRATED_KEY,'1')}catch(e){}
+  }
+  reloadActiveProgress();
+  const result=await syncProfile({reason:'signin'});
+  return{id,displayName,sync:result};
+}
+function signOutProfile(){
+  setProfileSession(null);
+  lastSyncNote='';
+  reloadActiveProgress();
+  home();
+}
+function signInPage(err){
+  stopTimer();clearFx();
+  const msg=err?`<div class="note bad">${esc(err)}</div>`:'';
+  shell({
+    top:'<button type="button" class="textbtn" id="back">Back</button><span class="grow">Sign in</span>',
+    body:`${msg}<p class="lead">Use a name and a short PIN. No email. The same name and PIN on another device loads that person's progress. A different name or PIN is a different person.</p><label class="fieldlbl" for="pname">Name</label><input class="field" id="pname" name="name" autocomplete="username" maxlength="40" placeholder="Your name"><label class="fieldlbl" for="ppin">PIN</label><input class="field" id="ppin" name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="4 to 8 digits"><p class="syncnote">This is a light honesty check for quiz progress, not a lock for sensitive data.</p>`,
+    dock:'<button type="button" class="btn" id="gosign">Sign in</button>'
+  });
+  document.getElementById('back').onclick=home;
+  const go=async()=>{
+    const btn=document.getElementById('gosign');
+    if(btn)btn.disabled=true;
+    try{
+      await signInWith(document.getElementById('pname').value,document.getElementById('ppin').value);
+      home();
+      const note=syncStatusText();
+      if(note)toast(note);
+    }catch(e){
+      signInPage(e&&e.message?e.message:'Could not sign in.');
+    }
+  };
+  document.getElementById('gosign').onclick=go;
+  document.getElementById('ppin').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+  const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
+}
+function accountPage(){
+  stopTimer();clearFx();
+  const who=currentProfile();
+  if(!who)return signInPage();
+  shell({
+    top:'<button type="button" class="textbtn" id="back">Back</button><span class="grow">Profile</span>',
+    body:`<p class="lead">Signed in as <b>${esc(who.displayName||'profile')}</b>.</p><p class="syncnote">${esc(syncStatusText())}</p><button type="button" class="card" id="switchp"><b>Switch profile</b><small>Sign in with a different name or PIN. That person keeps their own progress.</small></button><button type="button" class="card" id="signout"><b>Sign out</b><small>Return to the unsigned-in progress on this device.</small></button>`,
+    dock:null
+  });
+  document.getElementById('back').onclick=home;
+  document.getElementById('switchp').onclick=()=>signInPage();
+  document.getElementById('signout').onclick=signOutProfile;
+}
+
 function startApp(){
   boot();
+  window.addEventListener('online',()=>{if(currentProfile())syncProfile({reason:'online'})});
+  if(currentProfile())syncProfile({reason:'boot'});
   if(location.hash==='#test'){
-    window.__quiz={DB,Q,BYID,pickWeighted,qWeight,fullExport,domainStats,levelProgress,isWeak,start,examPick,weightedPick,burst,gameExport,isHardId,studyProfile,suggestedReading,startWeakest,loadSkillMap,loadLearnContent};
+    window.__quiz={DB,Q,BYID,pickWeighted,qWeight,fullExport,domainStats,levelProgress,isWeak,start,examPick,weightedPick,burst,gameExport,isHardId,studyProfile,suggestedReading,startWeakest,loadSkillMap,loadLearnContent,mergeBank,mergeLearn,profileIdFor,currentProfile,syncProfile};
   }
   syncViewport();
   window.addEventListener('resize',syncViewport);
