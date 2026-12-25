@@ -1897,17 +1897,28 @@ async function profileIdFor(name,pin){
   return[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 function mantleUrl(id){return MANTLE_BASE+id}
-function currentPayload(){
+function sameSignedInProfile(id){
   const who=currentProfile();
+  return !!(who&&who.id===id);
+}
+function payloadForProfile(id,displayName){
+  const local=readProfileLocal(id);
   return{
-    displayName:who&&who.displayName?who.displayName:'',
+    displayName:displayName||'',
     updatedAt:new Date().toISOString(),
-    bank:{history:DB.history,session:DB.session,sessions:DB.sessions,game:DB.game},
-    learn:readLearn()
+    bank:{history:local.bank.history,session:local.bank.session,sessions:local.bank.sessions,game:local.bank.game},
+    learn:local.learn&&local.learn.pages?local.learn:{pages:{}}
   };
 }
+function currentPayload(){
+  const who=currentProfile();
+  if(!who)return payloadForProfile('', '');
+  return payloadForProfile(who.id,who.displayName||'');
+}
 function payloadBytes(payload){return new TextEncoder().encode(JSON.stringify(payload)).length}
-function applyMergedProgress(bank,learn){
+function applyMergedProgress(id,bank,learn){
+  writeProfileLocal(id,bank,learn&&learn.pages?learn:{pages:{}});
+  if(!sameSignedInProfile(id))return false;
   syncHold=true;
   try{
     DB={history:bank.history||{},session:bank.session||null,sessions:Array.isArray(bank.sessions)?bank.sessions:[],game:normalizeGame(bank.game)};
@@ -1915,6 +1926,7 @@ function applyMergedProgress(bank,learn){
     save();
     saveLearn(learn&&learn.pages?learn:{pages:{}});
   }finally{syncHold=false}
+  return true;
 }
 async function fetchRemoteProfile(id){
   const res=await fetch(mantleUrl(id),{method:'GET',headers:{'Accept':'application/json'},cache:'no-store'});
@@ -1946,55 +1958,70 @@ async function syncProfile(opts){
   opts=opts||{};
   const who=currentProfile();
   if(!who)return{ok:false,reason:'signed-out'};
+  const syncId=who.id;
+  let syncName=who.displayName||'';
   if(syncing){syncQueued=true;return{ok:false,reason:'busy'}}
   if(!navigator.onLine){
-    markSyncPending(who.id);
+    markSyncPending(syncId);
     lastSyncNote='Offline. Progress stays on this device and syncs when you are back online.';
     return{ok:false,reason:'offline'};
   }
   syncing=true;
   try{
     let remote=null;
-    try{remote=await fetchRemoteProfile(who.id)}
+    try{remote=await fetchRemoteProfile(syncId)}
     catch(e){
-      markSyncPending(who.id);
-      lastSyncNote='Could not reach sync. Progress is saved on this device.';
-      if(opts.reason==='signin')toast(lastSyncNote);
+      markSyncPending(syncId);
+      if(sameSignedInProfile(syncId)){
+        lastSyncNote='Could not reach sync. Progress is saved on this device.';
+        if(opts.reason==='signin')toast(lastSyncNote);
+      }
       return{ok:false,reason:'network'};
     }
-    let bank={history:DB.history,session:DB.session,sessions:DB.sessions,game:DB.game};
-    let learn=readLearn();
+    const local=readProfileLocal(syncId);
+    let bank=local.bank;
+    let learn=local.learn;
     if(remote&&remote.data){
       const rb=remote.data.bank&&typeof remote.data.bank==='object'?remote.data.bank:{};
       const rl=remote.data.learn&&typeof remote.data.learn==='object'?remote.data.learn:{pages:{}};
       bank=mergeBank(bank,parseBank(JSON.stringify(rb)).db);
       learn=mergeLearn(learn,parseLearn(JSON.stringify(rl)));
-      applyMergedProgress(bank,learn);
-      if(remote.data.displayName&&!who.displayName){
-        setProfileSession({id:who.id,displayName:remote.data.displayName});
+      applyMergedProgress(syncId,bank,learn);
+      if(remote.data.displayName&&!syncName)syncName=remote.data.displayName;
+      if(remote.data.displayName&&sameSignedInProfile(syncId)&&!((currentProfile()||{}).displayName)){
+        setProfileSession({id:syncId,displayName:remote.data.displayName});
       }
     }
-    const payload=currentPayload();
+    const payload=payloadForProfile(syncId,syncName);
     try{
-      await pushRemoteProfile(who.id,payload);
-      clearSyncPending();
-      lastSyncNote='Progress synced.';
+      await pushRemoteProfile(syncId,payload);
+      if(sameSignedInProfile(syncId)){
+        clearSyncPending();
+        lastSyncNote='Progress synced.';
+      }
       return{ok:true};
     }catch(e){
       if(e&&e.code==='too-large'){
-        lastSyncNote=tooLargeMessage();
-        toast(tooLargeMessage());
-        markSyncPending(who.id);
+        markSyncPending(syncId);
+        if(sameSignedInProfile(syncId)){
+          lastSyncNote=tooLargeMessage();
+          toast(tooLargeMessage());
+        }
         return{ok:false,reason:'too-large'};
       }
-      markSyncPending(who.id);
-      lastSyncNote='Could not sync. Progress is saved on this device.';
-      if(opts.reason==='signin'||opts.reason==='online')toast(lastSyncNote);
+      markSyncPending(syncId);
+      if(sameSignedInProfile(syncId)){
+        lastSyncNote='Could not sync. Progress is saved on this device.';
+        if(opts.reason==='signin'||opts.reason==='online')toast(lastSyncNote);
+      }
       return{ok:false,reason:'network'};
     }
   }finally{
     syncing=false;
-    if(syncQueued){syncQueued=false;scheduleProfileSync()}
+    const current=currentProfile();
+    const shouldFollowUp=syncQueued||!!(current&&current.id!==syncId);
+    syncQueued=false;
+    if(shouldFollowUp&&current)scheduleProfileSync();
   }
 }
 function scheduleProfileSync(){
