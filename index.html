@@ -256,6 +256,10 @@ details.fold summary .mut{color:var(--mut);font-weight:550;font-size:13px;text-a
 .mini i.fair,.skillrow .mini i.fair{background:var(--acc)}
 .note{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--card);border-left:4px solid var(--gold);overflow-wrap:anywhere}
 .note.bad{border-color:var(--bad)}
+.field{display:block;width:100%;min-height:48px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--txt);margin:0 0 10px}
+.fieldlbl{display:block;color:var(--mut);font-size:14px;margin:4px 0 6px}
+.syncnote{color:var(--mut);font-size:13px;margin:0 0 10px;overflow-wrap:anywhere}
+.codebig{font:800 28px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;text-align:center;margin:8px 0 12px;overflow-wrap:anywhere}
 </style></head><body>
 <div id="fx" aria-hidden="true"></div>
 <div id="live" class="sr" aria-live="polite"></div>
@@ -424,11 +428,10 @@ function seedGame(history){
   g.streak=st.streak;g.longestStreak=st.longest;g.lastStudyDate=st.last;
   return g;
 }
-function readStorage(){
+function parseBank(raw){
   let s={},parsed=true;
   try{
-    const raw=localStorage.getItem(KEY);
-    if(raw)s=JSON.parse(raw);
+    if(raw)s=typeof raw==='string'?JSON.parse(raw):raw;
     if(!s||typeof s!=='object'){s={};parsed=false}
   }catch(e){s={};parsed=false}
   const history=s.history&&typeof s.history==='object'&&!Array.isArray(s.history)?s.history:{};
@@ -437,11 +440,17 @@ function readStorage(){
   const game=hadGame?normalizeGame(s.game):(Object.keys(history).length?seedGame(history):defaultGame());
   return{db:{history,session:s.session||null,sessions,game},seeded:!hadGame&&Object.keys(history).length>0,parsed};
 }
+function readStorage(){
+  try{return parseBank(localStorage.getItem(KEY))}
+  catch(e){return parseBank(null)}
+}
 let DB;
+let syncHold=false;
 function save(){
   if(!saveEnabled)return;
   try{localStorage.setItem(KEY,JSON.stringify({history:DB.history,session:DB.session,sessions:DB.sessions,game:DB.game}))}
   catch(e){toast('Could not save progress')}
+  if(!syncHold)scheduleCodeSync();
 }
 function currentStreak(){
   const g=DB.game;if(!g||!g.lastStudyDate)return 0;
@@ -737,7 +746,7 @@ function home(){
     const answered=S.items.filter(it=>S.a[it.id]&&S.a[it.id].ans!=null).length;
     resume=`<button type="button" class="card resume" id="resume"><b>Resume</b><small>${esc(S.label)} · ${answered}/${S.items.length} answered</small></button><button type="button" class="link" id="discard">Discard unfinished session</button>`;
   }
-  const choices=`${resume}<div class="lbl"><span>Mixed set length</span></div><div class="seg" role="group" aria-label="Mixed set length">${[10,25,50].map(n=>`<button type="button" data-m="${n}" class="${pick.mixed===n?'sel':''}">${n}</button>`).join('')}</div><button type="button" class="card" id="mixed"><b>Mixed set (${pick.mixed})</b><small>Every domain, weighted like the exam. Misses and shaky answers come back more often.</small></button><button type="button" class="card" id="weak" ${weakIds.length?'':'disabled'}><b>Weak spots (${weakIds.length})</b><small>${weakIds.length?'Wrong last time, or right with confidence 3 or lower.':'Answer a few questions and misses collect here.'}</small></button><button type="button" class="card" id="weakest"><b>Weakest-areas test</b><small>${esc(weakestHint())}</small></button><button type="button" class="card" id="profile"><b>Study profile</b><small>${esc(profileHint())}</small></button><button type="button" class="card" id="domains"><b>By domain</b><small>One topic at a time.</small></button><button type="button" class="card" id="exam"><b>Practice exam (50)</b><small>Domain-weighted · 100 minutes · answers at the end · 70% to pass.</small></button><button type="button" class="card" id="learn"><b>Learn</b><small>${learnHomeHint()}</small></button>`;
+  const choices=`${codeHomeCard()}${resume}<div class="lbl"><span>Mixed set length</span></div><div class="seg" role="group" aria-label="Mixed set length">${[10,25,50].map(n=>`<button type="button" data-m="${n}" class="${pick.mixed===n?'sel':''}">${n}</button>`).join('')}</div><button type="button" class="card" id="mixed"><b>Mixed set (${pick.mixed})</b><small>Every domain, weighted like the exam. Misses and shaky answers come back more often.</small></button><button type="button" class="card" id="weak" ${weakIds.length?'':'disabled'}><b>Weak spots (${weakIds.length})</b><small>${weakIds.length?'Wrong last time, or right with confidence 3 or lower.':'Answer a few questions and misses collect here.'}</small></button><button type="button" class="card" id="weakest"><b>Weakest-areas test</b><small>${esc(weakestHint())}</small></button><button type="button" class="card" id="profile"><b>Study profile</b><small>${esc(profileHint())}</small></button><button type="button" class="card" id="domains"><b>By domain</b><small>One topic at a time.</small></button><button type="button" class="card" id="exam"><b>Practice exam (50)</b><small>Domain-weighted · 100 minutes · answers at the end · 70% to pass.</small></button><button type="button" class="card" id="learn"><b>Learn</b><small>${learnHomeHint()}</small></button>`;
   shell({top:stripHTML(),body:choices+statsFold(st,earned),dock:null});
   const fold=document.getElementById('fold');
   if(fold&&pick.statsOpen)fold.open=true;
@@ -754,6 +763,7 @@ function home(){
   document.getElementById('domains').onclick=domains;
   document.getElementById('exam').onclick=()=>{if(confirm('Start a 50-question practice exam? You get 100 minutes and see answers only at the end.'))start('exam',examPick(),'Practice exam')};
   const learnBtn=document.getElementById('learn');if(learnBtn)learnBtn.onclick=learnHome;
+  const codeBtn=document.getElementById('codebtn');if(codeBtn)codeBtn.onclick=codePage;
   const ex=document.getElementById('export');if(ex)ex.onclick=()=>shareJSON(fullExport(),'ai103-progress.json');
   const lr=document.getElementById('lastres');if(lr)lr.onclick=()=>{const last=DB.sessions[DB.sessions.length-1];if(!last)return;if(DB.session&&!DB.session.finished)parked=DB.session;DB.session=last;results(true)};
   const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
@@ -1091,6 +1101,7 @@ function readLearn(){
 function saveLearn(state){
   try{localStorage.setItem(LEARN_KEY,JSON.stringify(state))}
   catch(e){toast('Could not save Learn progress')}
+  if(!syncHold)scheduleCodeSync();
 }
 function learnState(){return readLearn()}
 function pageProgress(id){
@@ -1516,7 +1527,7 @@ function recordLearnAnswer(page,qi,choice){
   const newBadges=unlockBadges();
   save();
   const result={
-    checked:true,choice,right,xp,combo:learnCombo,
+    checked:true,choice,right,xp,combo:learnCombo,at:new Date().toISOString(),
     levelUp:after.level>before.level?{level:after.level,rank:after.rank}:null,
     streakHit:streakHit||0,
     newBadges:newBadges.map(b=>b.name),
@@ -1666,10 +1677,488 @@ function learnPage(mi,pi,opts){
   document.getElementById('done').onclick=leaveLearn;
 }
 
+
+const CODE_KEY='ai103code_v1';
+const CODE_PROMPT_KEY='ai103code_prompt_v1';
+const SYNC_PENDING_KEY='ai103sync_pending_v1';
+const SYNC_BASE='https://still-union-e8c9.teaguedejager.workers.dev';
+const CODE_RE=/^[A-Z0-9][A-Z0-9-]{3,31}$/;
+const CODE_ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const SYNC_LIMIT=1000000;
+let syncTimer=null;
+let syncing=false;
+let syncQueued=false;
+let lastSyncNote='';
+let codeBound=false;
+
+function cloneJSON(v){return v==null?v:JSON.parse(JSON.stringify(v))}
+function ts(v){const t=v?Date.parse(v):0;return isNaN(t)?0:t}
+function laterISO(a,b){return ts(a)>=ts(b)?(a||b||null):(b||a||null)}
+function normalizeCode(v){return String(v||'').trim().toUpperCase().replace(/\s+/g,'')}
+function validCode(v){return CODE_RE.test(normalizeCode(v))}
+function currentCode(){
+  try{
+    const raw=localStorage.getItem(CODE_KEY);
+    const p=raw?JSON.parse(raw):null;
+    if(p&&typeof p==='object'&&validCode(p.code)){
+      return{code:normalizeCode(p.code),displayName:typeof p.displayName==='string'?p.displayName:''};
+    }
+  }catch(e){}
+  return null;
+}
+function setCurrentCode(info){
+  if(!info)localStorage.removeItem(CODE_KEY);
+  else localStorage.setItem(CODE_KEY,JSON.stringify({code:normalizeCode(info.code),displayName:String(info.displayName||'').trim().slice(0,40)}));
+}
+function markCodePromptDone(){try{localStorage.setItem(CODE_PROMPT_KEY,'1')}catch(e){}}
+function needsCodeWelcome(){
+  if(location.hash==='#test')return false;
+  if(currentCode())return false;
+  try{return localStorage.getItem(CODE_PROMPT_KEY)!=='1'}catch(e){return true}
+}
+function generateProgressCode(){
+  const bytes=new Uint8Array(8);
+  if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(bytes);
+  else for(let i=0;i<8;i++)bytes[i]=Math.floor(Math.random()*256);
+  let out='';
+  for(let i=0;i<8;i++){
+    if(i===4)out+='-';
+    out+=CODE_ALPHABET[bytes[i]%CODE_ALPHABET.length];
+  }
+  return out;
+}
+function histStamp(h){
+  if(!h||typeof h!=='object')return 0;
+  const last=ts(h.lastAt);
+  if(last)return last;
+  if(Array.isArray(h.log)&&h.log.length)return ts(h.log[h.log.length-1]&&h.log[h.log.length-1].at);
+  return 0;
+}
+function pickHistory(a,b){
+  if(!a||typeof a!=='object')return b&&typeof b==='object'?cloneJSON(b):null;
+  if(!b||typeof b!=='object')return cloneJSON(a);
+  const ta=histStamp(a),tb=histStamp(b);
+  if(ta!==tb)return cloneJSON(ta>tb?a:b);
+  const la=Array.isArray(a.log)?a.log.length:0,lb=Array.isArray(b.log)?b.log.length:0;
+  if(la!==lb)return cloneJSON(la>lb?a:b);
+  const aa=Math.max(0,Number(a.attempts)||0),ba=Math.max(0,Number(b.attempts)||0);
+  if(aa!==ba)return cloneJSON(aa>ba?a:b);
+  return cloneJSON(a);
+}
+function sessionStamp(s){return ts(s&&(s.endedAt||s.startedAt))}
+function sessionKey(s){
+  if(!s||typeof s!=='object')return '';
+  if(s.sid)return 'sid:'+s.sid;
+  return 'x:'+(s.startedAt||'')+'|'+(s.mode||'')+'|'+(s.label||'');
+}
+function sessionWeight(s){
+  if(!s||typeof s!=='object')return 0;
+  let n=s.finished?1000:0;
+  const ans=s.a&&typeof s.a==='object'?Object.keys(s.a).length:0;
+  return n+ans+(Array.isArray(s.items)?s.items.length:0);
+}
+function pickSession(a,b){
+  if(!a)return b?cloneJSON(b):null;
+  if(!b)return cloneJSON(a);
+  const aw=sessionWeight(a),bw=sessionWeight(b);
+  if(aw!==bw)return cloneJSON(aw>bw?a:b);
+  return cloneJSON(sessionStamp(b)>sessionStamp(a)?b:a);
+}
+function mergeSessions(a,b){
+  const map={};
+  (Array.isArray(a)?a:[]).concat(Array.isArray(b)?b:[]).forEach(s=>{
+    const k=sessionKey(s);if(!k)return;
+    map[k]=map[k]?pickSession(map[k],s):cloneJSON(s);
+  });
+  return Object.keys(map).map(k=>map[k]).sort((x,y)=>sessionStamp(x)-sessionStamp(y));
+}
+function mergeBank(a,b){
+  const left=a&&typeof a==='object'?a:{history:{},session:null,sessions:[],game:defaultGame()};
+  const right=b&&typeof b==='object'?b:{history:{},session:null,sessions:[],game:defaultGame()};
+  const history={};
+  const ids=new Set([...Object.keys(left.history||{}),...Object.keys(right.history||{})]);
+  ids.forEach(id=>{
+    const picked=pickHistory(left.history&&left.history[id],right.history&&right.history[id]);
+    if(picked)history[id]=picked;
+  });
+  const sessions=mergeSessions(left.sessions,right.sessions);
+  let session=null;
+  const ls=left.session,rs=right.session;
+  if(ls&&!ls.finished&&!(rs&&!rs.finished))session=cloneJSON(ls);
+  else if(rs&&!rs.finished&&!(ls&&!ls.finished))session=cloneJSON(rs);
+  else session=pickSession(ls,rs);
+  return{history,session,sessions,game:defaultGame()};
+}
+function answerStamp(a,page){
+  if(a&&a.at)return ts(a.at);
+  return ts(page&&(page.completedAt||page.readAt));
+}
+function pickCheck(a,b,pageA,pageB){
+  if(!a||typeof a!=='object')return b&&typeof b==='object'?cloneJSON(b):null;
+  if(!b||typeof b!=='object')return cloneJSON(a);
+  const ac=!!a.checked,bc=!!b.checked;
+  if(ac&&!bc)return cloneJSON(a);
+  if(bc&&!ac)return cloneJSON(b);
+  const ta=answerStamp(a,pageA),tb=answerStamp(b,pageB);
+  if(ta!==tb)return cloneJSON(ta>tb?a:b);
+  return cloneJSON(a);
+}
+function pageReadStamp(p){return ts(p&&(p.readAt||p.completedAt))}
+function mergePage(a,b){
+  if(!a||typeof a!=='object')return b&&typeof b==='object'?cloneJSON(b):{};
+  if(!b||typeof b!=='object')return cloneJSON(a);
+  const answers={};
+  const left=a.answers&&typeof a.answers==='object'?a.answers:{};
+  const right=b.answers&&typeof b.answers==='object'?b.answers:{};
+  const keys=new Set([...Object.keys(left),...Object.keys(right)]);
+  keys.forEach(k=>{
+    const picked=pickCheck(left[k],right[k],a,b);
+    if(picked)answers[k]=picked;
+  });
+  let answered=0,score=0,total=Math.max(Number(a.total)||0,Number(b.total)||0,0);
+  Object.keys(answers).forEach(k=>{
+    const item=answers[k];
+    if(item&&item.checked){answered++;if(item.right)score++}
+  });
+  if(!total)total=Math.max(Number(a.answered)||0,Number(b.answered)||0,answered);
+  const newer=pageReadStamp(b)>pageReadStamp(a)?b:a;
+  return{
+    read:!!(a.read||b.read),
+    readAt:laterISO(a.readAt,b.readAt),
+    answers,
+    score,
+    answered,
+    total,
+    completedAt:answered&&total&&answered>=total?laterISO(a.completedAt,b.completedAt):(newer.completedAt||a.completedAt||b.completedAt||null)
+  };
+}
+function mergeLearn(a,b){
+  const left=a&&a.pages&&typeof a.pages==='object'?a.pages:{};
+  const right=b&&b.pages&&typeof b.pages==='object'?b.pages:{};
+  const pages={};
+  const ids=new Set([...Object.keys(left),...Object.keys(right)]);
+  ids.forEach(id=>{pages[id]=mergePage(left[id],right[id])});
+  return{pages};
+}
+function collectStudyDates(history,learn){
+  const dates=[];
+  for(const id in history||{}){
+    const h=history[id];
+    if(!h)continue;
+    if(Array.isArray(h.log)&&h.log.length){
+      h.log.forEach(e=>{const k=e&&e.at?dateKeyFromISO(e.at):null;if(k)dates.push(k)});
+    }else if(h.lastAt){
+      const k=dateKeyFromISO(h.lastAt);if(k)dates.push(k);
+    }
+  }
+  const pages=(learn&&learn.pages)||{};
+  for(const id in pages){
+    const p=pages[id];if(!p)continue;
+    if(p.readAt){const k=dateKeyFromISO(p.readAt);if(k)dates.push(k)}
+    if(p.completedAt){const k=dateKeyFromISO(p.completedAt);if(k)dates.push(k)}
+    const answers=p.answers&&typeof p.answers==='object'?p.answers:{};
+    for(const qi in answers){
+      const a=answers[qi];
+      if(!a||!a.checked)continue;
+      const stamp=a.at||p.completedAt||p.readAt;
+      if(stamp){const k=dateKeyFromISO(stamp);if(k)dates.push(k)}
+    }
+  }
+  return dates;
+}
+function recalcGame(history,learn){
+  const g=seedGame(history||{});
+  const pages=(learn&&learn.pages)||{};
+  for(const id in pages){
+    const p=pages[id];if(!p)continue;
+    const answers=p.answers&&typeof p.answers==='object'?p.answers:{};
+    for(const qi in answers){
+      const a=answers[qi];
+      if(!a||!a.checked)continue;
+      g.xp+=Math.max(0,Math.round(Number(a.xp)||0));
+      if((a.combo||0)>(g.bestCombo||0))g.bestCombo=a.combo||0;
+    }
+  }
+  const st=streakFromDates(collectStudyDates(history,learn));
+  g.streak=st.streak;g.longestStreak=st.longest;g.lastStudyDate=st.last;
+  g.badges={};
+  return normalizeGame(g);
+}
+function localBank(){
+  return{history:DB.history||{},session:DB.session||null,sessions:Array.isArray(DB.sessions)?DB.sessions:[],game:DB.game||defaultGame()};
+}
+function localLearn(){return readLearn()}
+function currentPayload(){
+  const who=currentCode();
+  return{
+    version:1,
+    displayName:who&&who.displayName||'',
+    updatedAt:new Date().toISOString(),
+    bank:localBank(),
+    learn:localLearn()
+  };
+}
+function payloadBytes(payload){return new TextEncoder().encode(JSON.stringify(payload)).length}
+function applyMergedProgress(bank,learn){
+  const history=bank&&bank.history&&typeof bank.history==='object'?bank.history:{};
+  const sessions=Array.isArray(bank&&bank.sessions)?bank.sessions:[];
+  let session=bank&&bank.session||null;
+  if(DB&&DB.session&&!DB.session.finished)session=DB.session;
+  const pages=learn&&learn.pages&&typeof learn.pages==='object'?learn:{pages:{}};
+  const game=recalcGame(history,pages);
+  syncHold=true;
+  try{
+    DB={history,session,sessions,game};
+    saveEnabled=true;
+    unlockBadges();
+    save();
+    saveLearn(pages.pages?pages:{pages:{}});
+  }finally{syncHold=false}
+}
+function markSyncPending(){try{localStorage.setItem(SYNC_PENDING_KEY,'1')}catch(e){}}
+function clearSyncPending(){try{localStorage.removeItem(SYNC_PENDING_KEY)}catch(e){}}
+function syncPending(){try{return localStorage.getItem(SYNC_PENDING_KEY)==='1'}catch(e){return false}}
+function syncStatusText(){
+  if(!currentCode())return 'Progress stays on this device until you create or enter a code.';
+  if(!navigator.onLine)return 'Offline. Progress stays on this device and syncs when you are back online.';
+  if(lastSyncNote)return lastSyncNote;
+  if(syncPending())return 'Waiting to sync progress.';
+  return 'Progress follows this code across devices.';
+}
+function codeHomeCard(){
+  const who=currentCode();
+  if(who){
+    const name=who.displayName?esc(who.displayName)+' · ':'';
+    return `<button type="button" class="card" id="codebtn"><b>${name}${esc(who.code)}</b><small>${esc(syncStatusText())}</small></button>`;
+  }
+  return `<button type="button" class="card" id="codebtn"><b>Save progress with a code</b><small>Create a short code so this progress can follow you to another device.</small></button>`;
+}
+function progressUrl(code){return SYNC_BASE+'/progress/'+encodeURIComponent(normalizeCode(code))}
+async function fetchRemoteProgress(code){
+  const res=await fetch(progressUrl(code),{method:'GET',headers:{'Accept':'application/json'},cache:'no-store'});
+  if(res.status===404)return{missing:true,data:null};
+  if(res.status===400)throw new Error('That code is not valid.');
+  if(!res.ok)throw new Error('read '+res.status);
+  const data=await res.json();
+  if(!data||typeof data!=='object')return{missing:true,data:null};
+  return{missing:false,data};
+}
+async function pushRemoteProgress(code,payload){
+  const bytes=payloadBytes(payload);
+  if(bytes>SYNC_LIMIT){
+    const err=new Error('too-large');
+    err.code='too-large';
+    throw err;
+  }
+  const res=await fetch(progressUrl(code),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
+  if(res.status===413){
+    const err=new Error('too-large');
+    err.code='too-large';
+    throw err;
+  }
+  if(!res.ok)throw new Error('write '+res.status);
+  return res.json().catch(()=>({ok:true,code:normalizeCode(code)}));
+}
+function tooLargeMessage(){return 'Progress is too large to sync. It is saved on this device.'}
+function remoteBank(data){
+  const rb=data&&data.bank&&typeof data.bank==='object'?data.bank:data;
+  return parseBank(JSON.stringify(rb&&typeof rb==='object'?rb:{})).db;
+}
+function remoteLearn(data){
+  const rl=data&&data.learn&&typeof data.learn==='object'?data.learn:{pages:{}};
+  const pages=rl.pages&&typeof rl.pages==='object'&&!Array.isArray(rl.pages)?rl.pages:{};
+  return{pages};
+}
+async function syncProgress(opts){
+  opts=opts||{};
+  const who=currentCode();
+  if(!who)return{ok:false,reason:'no-code'};
+  const syncCode=who.code;
+  if(syncing){syncQueued=true;return{ok:false,reason:'busy'}}
+  if(!navigator.onLine){
+    markSyncPending();
+    lastSyncNote='Offline. Progress stays on this device and syncs when you are back online.';
+    return{ok:false,reason:'offline'};
+  }
+  syncing=true;
+  try{
+    let remote=null;
+    try{remote=await fetchRemoteProgress(syncCode)}
+    catch(e){
+      markSyncPending();
+      lastSyncNote='Could not reach sync. Progress is saved on this device.';
+      if(opts.reason==='create'||opts.reason==='enter'||opts.reason==='online')toast(lastSyncNote);
+      return{ok:false,reason:'network'};
+    }
+    if(!currentCode()||currentCode().code!==syncCode)return{ok:false,reason:'changed'};
+    if(remote&&remote.data){
+      const bank=mergeBank(localBank(),remoteBank(remote.data));
+      const learn=mergeLearn(localLearn(),remoteLearn(remote.data));
+      applyMergedProgress(bank,learn);
+      if(remote.data.displayName&&!(currentCode()||{}).displayName){
+        setCurrentCode({code:syncCode,displayName:remote.data.displayName});
+      }
+    }
+    const payload=currentPayload();
+    try{
+      await pushRemoteProgress(syncCode,payload);
+      if(currentCode()&&currentCode().code===syncCode){
+        clearSyncPending();
+        lastSyncNote='Progress synced.';
+      }
+      return{ok:true};
+    }catch(e){
+      markSyncPending();
+      if(e&&e.code==='too-large'){
+        lastSyncNote=tooLargeMessage();
+        toast(tooLargeMessage());
+        return{ok:false,reason:'too-large'};
+      }
+      lastSyncNote='Could not sync. Progress is saved on this device.';
+      if(opts.reason==='create'||opts.reason==='enter'||opts.reason==='online')toast(lastSyncNote);
+      return{ok:false,reason:'network'};
+    }
+  }finally{
+    syncing=false;
+    const shouldFollowUp=syncQueued;
+    syncQueued=false;
+    if(shouldFollowUp&&currentCode())scheduleCodeSync();
+  }
+}
+function scheduleCodeSync(){
+  if(!currentCode())return;
+  markSyncPending();
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(()=>{syncProgress({reason:'save'})},700);
+}
+function bindCodeSync(){
+  if(codeBound)return;
+  codeBound=true;
+  window.addEventListener('online',()=>{if(currentCode())syncProgress({reason:'online'})});
+  window.addEventListener('offline',()=>{if(currentCode()){markSyncPending();lastSyncNote='Offline. Progress stays on this device and syncs when you are back online.'}});
+  if(currentCode())syncProgress({reason:'boot'});
+}
+async function unusedProgressCode(){
+  for(let i=0;i<8;i++){
+    const code=generateProgressCode();
+    if(!navigator.onLine)return code;
+    try{
+      const remote=await fetchRemoteProgress(code);
+      if(remote.missing)return code;
+    }catch(e){return code}
+  }
+  return generateProgressCode();
+}
+async function createProgressCode(displayName){
+  const name=String(displayName||'').trim().slice(0,40);
+  const code=await unusedProgressCode();
+  setCurrentCode({code,displayName:name});
+  markCodePromptDone();
+  lastSyncNote='';
+  const result=await syncProgress({reason:'create'});
+  return{code,displayName:name,sync:result};
+}
+async function enterProgressCode(code,displayName){
+  const normalized=normalizeCode(code);
+  if(!validCode(normalized))throw new Error('Use the code you were given, like ABCD-EFGH.');
+  if(!navigator.onLine)throw new Error('Connect to the internet to load a saved code.');
+  let remote;
+  try{remote=await fetchRemoteProgress(normalized)}
+  catch(e){throw new Error('Could not load that code. Progress on this device is unchanged.')}
+  if(remote.missing)throw new Error('No progress saved for this code.');
+  const name=String(displayName||'').trim().slice(0,40)||(remote.data&&remote.data.displayName)||'';
+  const bank=mergeBank(localBank(),remoteBank(remote.data));
+  const learn=mergeLearn(localLearn(),remoteLearn(remote.data));
+  setCurrentCode({code:normalized,displayName:name});
+  markCodePromptDone();
+  applyMergedProgress(bank,learn);
+  lastSyncNote='';
+  const result=await syncProgress({reason:'enter'});
+  return{code:normalized,displayName:name,sync:result};
+}
+function skipCodeSetup(){
+  markCodePromptDone();
+  home();
+}
+function codeWelcomePage(err){
+  stopTimer();clearFx();
+  const msg=err?`<div class="note bad">${esc(err)}</div>`:'';
+  shell({
+    top:'<span class="grow">AI-103 Quiz</span>',
+    body:`${msg}<h1>Your progress code</h1><p class="lead">Create a short code so quiz and Learn progress can follow you to another device. Anyone who types the code can load that progress, so keep it to yourself. No password.</p><label class="fieldlbl" for="dname">Display name (optional)</label><input class="field" id="dname" name="displayName" maxlength="40" autocomplete="nickname" placeholder="Optional name"><button type="button" class="card" id="createcode"><b>Create my code</b><small>Saves the progress already on this device and gives you a new code.</small></button><button type="button" class="card" id="havecode"><b>I already have a code</b><small>Loads that person's saved progress and merges it with this device.</small></button><button type="button" class="link" id="skipcode">Continue without a code</button><p class="syncnote">Quizzes and Learn still work offline without a code.</p>`,
+    dock:null
+  });
+  document.getElementById('createcode').onclick=async()=>{
+    const btn=document.getElementById('createcode');if(btn)btn.disabled=true;
+    try{
+      const created=await createProgressCode(document.getElementById('dname').value);
+      home();
+      toast('Your code is '+created.code);
+    }catch(e){codeWelcomePage(e&&e.message?e.message:'Could not create a code.')}
+  };
+  document.getElementById('havecode').onclick=()=>enterCodePage();
+  document.getElementById('skipcode').onclick=skipCodeSetup;
+  const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
+}
+function enterCodePage(err){
+  stopTimer();clearFx();
+  const msg=err?`<div class="note bad">${esc(err)}</div>`:'';
+  shell({
+    top:'<button type="button" class="textbtn" id="back">Back</button><span class="grow">Enter a code</span>',
+    body:`${msg}<p class="lead">Type the progress code from your other device. This downloads that saved progress and merges it with what is already here.</p><label class="fieldlbl" for="pcode">Progress code</label><input class="field" id="pcode" name="code" maxlength="32" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH"><label class="fieldlbl" for="dname">Display name (optional)</label><input class="field" id="dname" name="displayName" maxlength="40" autocomplete="nickname" placeholder="Optional name"><p class="syncnote">Whoever types the code gets that progress. There is no password.</p>`,
+    dock:'<button type="button" class="btn" id="loadcode">Load this code</button>'
+  });
+  document.getElementById('back').onclick=()=>{if(currentCode())codePage();else if(needsCodeWelcome())codeWelcomePage();else home()};
+  const go=async()=>{
+    const btn=document.getElementById('loadcode');if(btn)btn.disabled=true;
+    try{
+      const entered=await enterProgressCode(document.getElementById('pcode').value,document.getElementById('dname').value);
+      home();
+      toast('Loaded '+entered.code);
+    }catch(e){enterCodePage(e&&e.message?e.message:'Could not load that code.')}
+  };
+  document.getElementById('loadcode').onclick=go;
+  document.getElementById('pcode').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+  const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
+}
+function codePage(){
+  stopTimer();clearFx();
+  const who=currentCode();
+  if(!who)return codeWelcomePage();
+  const name=who.displayName?`<p class="lead">Display name: <b>${esc(who.displayName)}</b></p>`:'';
+  shell({
+    top:'<button type="button" class="textbtn" id="back">Back</button><span class="grow">Progress code</span>',
+    body:`<p class="kicker">Your code</p><div class="codebig" id="showcode">${esc(who.code)}</div>${name}<p class="syncnote">${esc(syncStatusText())}</p><p class="lead">Type this code on another device to load the same progress. Anyone who has the code can open it.</p><label class="fieldlbl" for="dname">Display name (optional)</label><input class="field" id="dname" name="displayName" maxlength="40" value="${esc(who.displayName||'')}" autocomplete="nickname"><button type="button" class="card" id="savename"><b>Save display name</b><small>Shown on this device. The code stays the same.</small></button><button type="button" class="card" id="syncnow"><b>Sync now</b><small>Download, merge, and upload progress.</small></button><button type="button" class="card" id="othercode"><b>Use a different code</b><small>Load another person's saved progress onto this device.</small></button><button type="button" class="link" id="dropcode">Keep progress on this device only</button>`,
+    dock:null
+  });
+  document.getElementById('back').onclick=home;
+  document.getElementById('savename').onclick=()=>{
+    setCurrentCode({code:who.code,displayName:document.getElementById('dname').value});
+    scheduleCodeSync();
+    codePage();
+    toast('Display name saved');
+  };
+  document.getElementById('syncnow').onclick=async()=>{
+    const result=await syncProgress({reason:'manual'});
+    codePage();
+    toast(result.ok?'Progress synced.':syncStatusText());
+    if(result.ok)home();
+  };
+  document.getElementById('othercode').onclick=()=>enterCodePage();
+  document.getElementById('dropcode').onclick=()=>{
+    setCurrentCode(null);
+    lastSyncNote='';
+    clearSyncPending();
+    home();
+  };
+  const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
+}
+
 function startApp(){
   boot();
+  bindCodeSync();
   if(location.hash==='#test'){
-    window.__quiz={DB,Q,BYID,pickWeighted,qWeight,fullExport,domainStats,levelProgress,isWeak,start,examPick,weightedPick,burst,gameExport,isHardId,studyProfile,suggestedReading,startWeakest,loadSkillMap,loadLearnContent};
+    window.__quiz={DB,Q,BYID,pickWeighted,qWeight,fullExport,domainStats,levelProgress,isWeak,start,examPick,weightedPick,burst,gameExport,isHardId,studyProfile,suggestedReading,startWeakest,loadSkillMap,loadLearnContent,mergeBank,mergeLearn,recalcGame,currentCode,createProgressCode,enterProgressCode,syncProgress,generateProgressCode,applyMergedProgress};
   }
   syncViewport();
   window.addEventListener('resize',syncViewport);
@@ -1678,7 +2167,8 @@ function startApp(){
     window.visualViewport.addEventListener('resize',syncViewport);
     window.visualViewport.addEventListener('scroll',syncViewport);
   }
-  render();
+  if(needsCodeWelcome())codeWelcomePage();
+  else render();
 }
 Promise.all([loadHarderQuestions(),loadSkillMap(),loadLearnContent()]).then(startApp);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.protocol==='http:')){
