@@ -333,7 +333,7 @@ const RANKS=[[1,'Newcomer'],[3,'Analyst'],[5,'Practitioner'],[8,'Specialist'],[1
 const app=document.getElementById('app');
 const BYID={};Q.forEach(x=>BYID[x.id]=x);
 const L=j=>String.fromCharCode(65+j);
-let pick={mixed:25,dcount:'all',statsOpen:false};
+let pick={mixed:25,dcount:25,statsOpen:false};
 let parked=null;
 let saveEnabled=true;
 
@@ -805,7 +805,7 @@ function home(){
     const answered=S.items.filter(it=>S.a[it.id]&&S.a[it.id].ans!=null).length;
     resume=`<button type="button" class="card resume" id="resume"><b>Resume</b><small>${esc(S.label)} · ${answered}/${S.items.length} answered</small></button><button type="button" class="link" id="discard">Discard unfinished session</button>`;
   }
-  const choices=`${codeHomeCard()}${resume}<h2 class="homesec">Study</h2><div class="lbl"><span>Mixed set length</span></div><div class="seg" role="group" aria-label="Mixed set length">${[10,25,50].map(n=>`<button type="button" data-m="${n}" class="${pick.mixed===n?'sel':''}">${n}</button>`).join('')}</div><button type="button" class="card compact" id="mixed"><b>Mixed set (${pick.mixed})</b><small>Exam-weighted questions from every domain.</small></button><button type="button" class="card compact" id="weak" ${weakIds.length?'':'disabled'}><b>Weak spots (${weakIds.length})</b><small>${weakIds.length?'Wrong last time, or right with confidence 3 or lower.':'Answer a few questions and misses collect here.'}</small></button><button type="button" class="card compact" id="domains"><b>By domain</b><small>One topic at a time.</small></button><button type="button" class="card compact" id="exam"><b>Practice exam (50)</b><small>50 questions · 100 minutes · answers at the end.</small></button><button type="button" class="card compact" id="learn"><b>Learn</b><small>Microsoft Learn notes and a knowledge check.</small></button><h2 class="homesec">Reports</h2><button type="button" class="card report" id="progresspg"><b>Progress</b><small>Exam estimate, skill areas, and Study profile.</small></button>`;
+  const choices=`${codeHomeCard()}${resume}<h2 class="homesec">Quiz</h2><button type="button" class="card compact" id="mixed"><b>Mixed set</b><small>Exam-weighted questions from every domain.</small></button><button type="button" class="card compact" id="weak" ${weakIds.length?'':'disabled'}><b>Weak spots (${weakIds.length})</b><small>${weakIds.length?'Wrong last time, or right with confidence 3 or lower.':'Answer a few questions and misses collect here.'}</small></button><button type="button" class="card compact" id="domains"><b>By domain</b><small>One topic at a time.</small></button><h2 class="homesec">Exams</h2><button type="button" class="card compact" id="exam"><b>Practice exam (50)</b><small>50 questions · 100 minutes · answers at the end.</small></button><h2 class="homesec">Read</h2><button type="button" class="card compact" id="learn"><b>Learn</b><small>Microsoft Learn notes and a knowledge check.</small></button><h2 class="homesec">Reports</h2><button type="button" class="card report" id="progresspg"><b>Progress</b><small>Exam estimate, skill areas, and Study profile.</small></button>`;
   shell({top:stripHTML(),body:choices+statsFold(st,earned),dock:null});
   const fold=document.getElementById('fold');
   if(fold&&pick.statsOpen)fold.open=true;
@@ -814,11 +814,10 @@ function home(){
   if(strip)strip.onclick=()=>{const f=document.getElementById('fold');if(!f)return;f.open=true;pick.statsOpen=true;const sc=document.getElementById('scroller');if(sc)sc.scrollTo({top:Math.max(0,f.offsetTop-8),behavior:motionOff()?'auto':'smooth'})};
   const rb=document.getElementById('resume');
   if(rb){rb.onclick=()=>render();document.getElementById('discard').onclick=()=>{if(confirm('Discard the unfinished session?')){DB.session=null;save();home()}}}
-  app.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{pick.mixed=+b.dataset.m;home()});
-  document.getElementById('mixed').onclick=()=>start('mixed',weightedPick(pick.mixed),`Mixed set (${pick.mixed})`);
+  document.getElementById('mixed').onclick=mixedLength;
   document.getElementById('weak').onclick=()=>{if(weakIds.length)start('weak',weightedSample(weakIds.map(x=>x.id),Math.min(50,weakIds.length)),'Weak spots')};
   document.getElementById('progresspg').onclick=progressPage;
-  document.getElementById('domains').onclick=domains;
+  document.getElementById('domains').onclick=domainLength;
   document.getElementById('exam').onclick=()=>{if(confirm('Start a 50-question practice exam? You get 100 minutes and see answers only at the end.'))start('exam',examPick(),'Practice exam')};
   const learnBtn=document.getElementById('learn');if(learnBtn)learnBtn.onclick=learnHome;
   const codeBtn=document.getElementById('codebtn');if(codeBtn)codeBtn.onclick=codePage;
@@ -838,27 +837,51 @@ function statsFold(st,earned){
   const last=DB.sessions.length?`<button type="button" class="link" id="lastres">View last session (${esc(DB.sessions[DB.sessions.length-1].label)})</button>`:'';
   return `<details class="fold" id="fold"><summary>XP, badges & export <span class="mut">${st.all.mastery}% mastery · ${earned} badges</span></summary><p class="rules">Correct answers pay 10 XP, +5 at confidence 4, +10 at confidence 5, and +8 when you fix a miss. Combos bonus at 3, 5, and every 5 after that. One answered question keeps the daily streak. Misses and confidence 3 or lower come back sooner. Best combo ×${g.bestCombo||0} · streak ${currentStreak()} (best ${Math.max(g.longestStreak||0,currentStreak())}) · Lv ${lp.level} ${esc(lp.rank)}.</p>${rows}<h3>Badges</h3><div class="badges">${chips}</div><button type="button" class="card" id="export"><b>Share / save all progress</b><small>JSON with history, XP, streaks, badges and mastery.</small></button>${last}</details>`;
 }
+function lengthChoices(kind){
+  stopTimer();clearFx();
+  const mixed=kind==='mixed';
+  const title=mixed?'Mixed set':'By domain';
+  const lead=mixed?'Choose how many questions. The mixed set starts as soon as you pick a length.':'Choose how many questions, then pick a domain.';
+  const hint=mixed?'Exam-weighted questions from every domain.':'Short sets pull missed and low-confidence questions more often.';
+  const body=`<p class="lead">${lead}</p>${[10,25,50].map(n=>`<button type="button" class="card compact len" data-n="${n}"><b>${n} questions</b><small>${hint}</small></button>`).join('')}`;
+  shell({top:`<button type="button" class="textbtn" id="home">Home</button><span class="grow">${title}</span>`,body,dock:null});
+  document.getElementById('home').onclick=home;
+  app.querySelectorAll('.len').forEach(b=>b.onclick=()=>{
+    const n=+b.dataset.n;
+    if(mixed){
+      pick.mixed=n;
+      start('mixed',weightedPick(n),`Mixed set (${n})`);
+    }else{
+      pick.dcount=n;
+      domains();
+    }
+  });
+  const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
+}
+function mixedLength(){lengthChoices('mixed')}
+function domainLength(){lengthChoices('domain')}
 function domains(){
   stopTimer();clearFx();
   const st=domainStats();
-  let body='';
+  const n=+pick.dcount||25;
+  let body=`<p class="lead">${n} questions from one domain.</p>`;
   for(const d in DOMAINS){
     const s=st[d];
     body+=`<button type="button" class="card dom" data-d="${d}"><b>${esc(s.name)}</b><small>${s.total} questions · mastery ${s.mastery}%${s.weak?' · '+s.weak+' weak':''}</small><div class="mini" aria-hidden="true"><i style="width:${s.mastery}%"></i></div></button>`;
   }
-  shell({top:'<button type="button" class="textbtn" id="home">Home</button><span class="grow">By domain</span>',body,dock:null});
+  shell({top:'<button type="button" class="textbtn" id="back">Back</button><span class="grow">By domain</span>',body,dock:null});
   app.querySelectorAll('.dom').forEach(b=>b.onclick=()=>domainMenu(b.dataset.d));
-  document.getElementById('home').onclick=home;
+  document.getElementById('back').onclick=domainLength;
 }
 function domainMenu(d){
   const qs=Q.filter(x=>x.d===d),s=domainStats()[d];
+  const n=Math.min(+pick.dcount||25,qs.length);
   shell({
     top:`<button type="button" class="textbtn" id="back">Back</button><span class="grow">${esc(DOMAINS[d])}</span>`,
-    body:`<p class="lead">Mastery ${s.mastery}% · ${s.answered}/${s.total} answered · ${s.weak} weak</p><div class="lbl"><span>How many?</span></div><div class="seg">${['all',10,25].map(n=>`<button type="button" data-n="${n}" class="${String(pick.dcount)===String(n)?'sel':''}">${n==='all'?'All '+qs.length:n}</button>`).join('')}</div><p class="lead">Short sets pull missed and low-confidence questions more often.</p>`,
+    body:`<p class="lead">Mastery ${s.mastery}% · ${s.answered}/${s.total} answered · ${s.weak} weak</p><p class="lead">${n} questions. Short sets pull missed and low-confidence questions more often.</p>`,
     dock:'<button type="button" class="btn" id="go">Start</button>'
   });
-  app.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{pick.dcount=b.dataset.n==='all'?'all':+b.dataset.n;domainMenu(d)});
-  document.getElementById('go').onclick=()=>{let ids=qs.map(x=>x.id);const n=pick.dcount==='all'?ids.length:+pick.dcount;start('domain',pickWeighted(ids,n),DOMAINS[d])};
+  document.getElementById('go').onclick=()=>{start('domain',pickWeighted(qs.map(x=>x.id),n),DOMAINS[d])};
   document.getElementById('back').onclick=domains;
 }
 
