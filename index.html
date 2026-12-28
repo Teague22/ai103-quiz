@@ -276,6 +276,32 @@ details.fold summary .mut{color:var(--mut);font-weight:550;font-size:13px;text-a
 .scorehero .datebig{font-size:28px;font-weight:800;text-align:center;margin:6px 0 4px;line-height:1.2;overflow-wrap:anywhere}
 .how{color:var(--mut);font-size:14px;margin:0 0 10px;overflow-wrap:anywhere}
 .how b{color:var(--txt);font-weight:650}
+.scale{margin:4px 0 12px}
+.scale-track{position:relative;height:14px;background:var(--line);border-radius:9px;margin:20px 0 8px}
+.scale-range{position:absolute;top:0;bottom:0;background:rgba(122,162,255,.42);border-radius:9px}
+.scale-score{position:absolute;top:-6px;width:4px;height:26px;margin-left:-2px;background:var(--gold);border-radius:2px}
+.scale-pass,.scale-goal{position:absolute;top:-5px;width:2px;height:24px;margin-left:-1px}
+.scale-pass{background:var(--ok)}
+.scale-goal{background:var(--acc)}
+.scale-labs{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--mut);font-size:12.5px;margin:0 0 10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.legend .gold{background:var(--gold)}
+.legend .ok{background:var(--ok)}
+.legend .acc{background:var(--acc)}
+.legend .band{background:rgba(122,162,255,.7)}
+.comp{margin:0 0 10px}
+.comp .dh{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.comp .dh span:last-child{color:var(--mut);font-variant-numeric:tabular-nums}
+.timeline{margin:6px 0 12px}
+.tl-track{height:8px;background:var(--line);border-radius:9px;margin:8px 0 10px;overflow:hidden}
+.tl-track i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--acc),var(--gold))}
+.tl-ends{display:flex;justify-content:space-between;gap:10px}
+.tl-ends span{min-width:0}
+.tl-ends span:last-child{text-align:right}
+.tl-ends b{display:block;font-size:14.5px}
+.tl-ends small{display:block;color:var(--mut);margin-top:2px}
+.needrow{margin:0 0 10px}
 </style></head><body>
 <div id="fx" aria-hidden="true"></div>
 <div id="live" class="sr" aria-live="polite"></div>
@@ -1484,6 +1510,50 @@ function examForecast(){
     pass:PASS_SCORE,target:READY_TARGET,profile,stats:st
   };
 }
+function scalePct(score){
+  const n=Math.max(SCORE_MIN,Math.min(SCORE_MAX,Number(score)||SCORE_MIN));
+  return ((n-SCORE_MIN)/(SCORE_MAX-SCORE_MIN))*100;
+}
+function scoreScaleHTML(f){
+  const left=scalePct(f.low),right=scalePct(f.high),mid=scalePct(f.score);
+  const width=Math.max(1.5,right-left);
+  return `<div class="scale" role="img" aria-label="Predicted score ${f.score}, range ${f.low} to ${f.high}, pass mark ${PASS_SCORE}, target ${READY_TARGET}">
+    <div class="scale-track">
+      <i class="scale-range" style="left:${left}%;width:${width}%"></i>
+      <em class="scale-pass" style="left:${scalePct(PASS_SCORE)}%"></em>
+      <em class="scale-goal" style="left:${scalePct(READY_TARGET)}%"></em>
+      <b class="scale-score" style="left:${mid}%"></b>
+    </div>
+    <div class="scale-labs"><span>1</span><span>700 pass</span><span>750 target</span><span>1000</span></div>
+    <div class="legend"><span><i class="gold"></i>Estimate ${f.score}</span><span><i class="band"></i>Range ${f.low}–${f.high}</span><span><i class="ok"></i>Pass ${PASS_SCORE}</span><span><i class="acc"></i>Target ${READY_TARGET}</span></div>
+  </div>`;
+}
+function estimateBarsHTML(f){
+  const rows=[
+    ['Skill-area strength',f.domainComponent],
+    ['Last-answer quality',f.quizComponent],
+    ['Learn checks',f.learnComponent],
+    ['Coverage',f.coverage],
+    ['Combined readiness',f.readiness]
+  ];
+  return rows.map(([label,val])=>`<div class="comp"><div class="dh"><span>${esc(label)}</span><span>${val}%</span></div><div class="mini" role="progressbar" aria-valuenow="${val}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(label)}"><i style="width:${Math.max(0,Math.min(100,val))}%"></i></div></div>`).join('');
+}
+function dateTimelineHTML(f){
+  return `<div class="timeline" role="img" aria-label="Suggested target date ${esc(f.dateLabel)}, about ${f.days} days from today">
+    <div class="tl-track"><i></i></div>
+    <div class="tl-ends"><span><b>Today</b><small>${esc(formatDay(todayKey()))}</small></span><span><b>${f.days} days</b><small>Study window</small></span><span><b>Target</b><small>${esc(f.dateLabel)}</small></span></div>
+  </div>`;
+}
+function needMeterHTML(label,have,need){
+  const pct=need?Math.max(0,Math.min(100,Math.round(100*have/need))):0;
+  return `<div class="needrow"><div class="dh"><span>${esc(label)}</span><span>${have}/${need}</span></div><div class="mini" role="progressbar" aria-valuenow="${have}" aria-valuemin="0" aria-valuemax="${need}" aria-label="${esc(label)}"><i style="width:${pct}%"></i></div></div>`;
+}
+function forecastNeedHTML(f){
+  return needMeterHTML('Quiz questions',f.answered,FORECAST_MIN_QUESTIONS)
+    +needMeterHTML('Skill areas practiced',f.domainsCovered,FORECAST_MIN_DOMAINS)
+    +needMeterHTML('Learn checks',f.checks.answered,FORECAST_MIN_CHECKS)
+    +needMeterHTML('Study days',f.dates.length,FORECAST_MIN_DAYS);
+}
 function progressHint(){
   const f=examForecast();
   if(!f.enough)return f.answered||f.checks.answered?'Overall and skill-area progress. Need more results before an exam estimate.':'See overall progress, an exam score estimate, and a suggested target date.';
@@ -1542,7 +1612,7 @@ function progressPage(){
     const f=examForecast();
     const st=f.stats,p=f.profile;
     const who=currentCode();
-    let body=`<p class="lead">This page uses the quiz and Learn progress currently saved on this device${who?` for code ${esc(who.code)}`:''}. It does not invent a score or date when there is too little history.</p>`;
+    let body=`<p class="lead">Saved progress on this device${who?` · code ${esc(who.code)}`:''}.</p>`;
     body+=`<div class="statgrid"><div><b>${st.all.answered}/${st.all.total}</b><span>Quiz questions answered</span></div><div><b>${st.all.pctCorrect==null?'–':st.all.pctCorrect+'%'}</b><span>Last-answer accuracy</span></div><div><b>${f.weak}</b><span>Weak spots</span></div><div><b>${f.checks.answered}/${f.checks.total||'–'}</b><span>Learn checks done</span></div><div><b>${f.streak}</b><span>Current streak · best ${f.longestStreak}</span></div><div><b>${f.dates.length}</b><span>Study days recorded</span></div></div>`;
     body+='<h3>Skill areas</h3>';
     for(const d of Object.keys(DOMAINS)){
@@ -1555,29 +1625,25 @@ function progressPage(){
     }
     body+='<h3>Predicted exam score</h3>';
     if(!f.enough){
-      body+=`<div class="note">Not enough data yet to predict an exam score. ${esc(f.missing.join(' '))}</div>`;
+      body+=`<div class="note">Not enough data yet to predict an exam score.</div>`;
+      body+=forecastNeedHTML(f);
     }else{
       const tone=f.score>=PASS_SCORE?'pass':(f.score>=640?'near':'low');
-      const vs=f.score>=PASS_SCORE?`${f.score-PASS_SCORE} above the ${PASS_SCORE} pass mark`:`${PASS_SCORE-f.score} below the ${PASS_SCORE} pass mark`;
-      body+=`<div class="scorehero"><div class="big ${tone}">${f.score}</div><p class="sub">Estimated range ${f.low}–${f.high} · ${esc(vs)}</p></div>`;
-      body+=`<p class="how">Microsoft reports AI-103 on a 1–1000 scale. A score of ${PASS_SCORE} or greater is required to pass. This estimate is from practice in this app, not an official Microsoft result.</p>`;
+      const vs=f.score>=PASS_SCORE?`${f.score-PASS_SCORE} above ${PASS_SCORE}`:`${PASS_SCORE-f.score} below ${PASS_SCORE}`;
+      body+=`<div class="scorehero"><div class="big ${tone}">${f.score}</div><p class="sub">Range ${f.low}–${f.high} · ${esc(vs)}</p></div>`;
+      body+=scoreScaleHTML(f);
+      body+='<h3>What the estimate uses</h3>';
+      body+=estimateBarsHTML(f);
+      body+=`<p class="how">Practice estimate on the 1–1000 scale. Pass is ${PASS_SCORE}.</p>`;
     }
     body+='<h3>Suggested target date</h3>';
     if(!f.enough){
-      body+=`<div class="note">Not enough data yet to suggest a target exam date. Keep answering quiz questions across skill areas, finish Learn knowledge checks, and study on more than one day.</div>`;
+      body+=`<div class="note">Not enough data yet to suggest a target exam date.</div>`;
     }else{
       body+=`<div class="scorehero"><div class="datebig">${esc(f.dateLabel)}</div><p class="sub">About ${f.days} day${f.days===1?'':'s'} from today</p></div>`;
-      if(f.score>=READY_TARGET)body+=`<p class="how">The estimate is already at or above ${READY_TARGET}, so the date is a short review window rather than a long catch-up plan.</p>`;
-      else if(f.score>=PASS_SCORE)body+=`<p class="how">The estimate is around the pass mark. The date aims for a safer ${READY_TARGET} so a harder exam form is less likely to drop you under ${PASS_SCORE}.</p>`;
-      else body+=`<p class="how">The date aims for about ${READY_TARGET}, a buffer above the ${PASS_SCORE} pass mark, using your current weak spots, skill-area gaps, and study pace.</p>`;
+      body+=dateTimelineHTML(f);
     }
-    body+='<h3>How this is worked out</h3>';
-    body+=`<p class="how"><b>Predicted score.</b> Skill-area strength comes from quiz answers, confidence ratings, and mapped Learn checks, weighted like the practice exam. That is mixed with last-answer quality, Learn check accuracy, and how much of the bank and checks you have covered. Weak spots pull the estimate down. A streak of 3 or more days nudges it up; a broken streak nudges it down. Practice readiness is then mapped onto 1–1000. About 78% readiness sits near 700, because Microsoft’s score is scaled and is not the same as a practice percent. A perfect practice record maps to 920.</p>`;
-    body+=`<p class="how"><b>Suggested date.</b> The date uses the same stored progress. It looks at the gap to ${READY_TARGET}, remaining weak spots, skill areas that are still thin or below 70% strength, unfinished Learn checks, and how many quiz questions you usually cover on a study day. A broken streak adds a few extra days. If the estimate is still below 700, the date is at least 14 days out; if it is below 750, at least 10 days. The date stays between 5 and 90 days from today.</p>`;
-    body+=`<p class="how"><b>When a score or date is shown.</b> The page needs at least ${FORECAST_MIN_QUESTIONS} answered quiz questions, practice in at least ${FORECAST_MIN_DOMAINS} skill areas, ${FORECAST_MIN_CHECKS} Learn knowledge checks, and study on ${FORECAST_MIN_DAYS} different days. Until then it shows progress only.</p>`;
-    if(f.enough){
-      body+=`<p class="how">This estimate used skill-area strength ${f.domainComponent}%, last-answer quality ${f.quizComponent}%, Learn checks ${f.learnComponent}%, and coverage ${f.coverage}%. Combined readiness is ${f.readiness}%.</p>`;
-    }
+    body+=`<details class="fold" id="howfold"><summary>How this is worked out <span class="mut">Score, date, and minimum data</span></summary><p class="how"><b>Predicted score.</b> Skill-area strength, last-answer quality, Learn checks, and coverage are mixed into a readiness percent. Weak spots pull it down. A 3-day streak nudges it up; a broken streak nudges it down. About 78% readiness maps near 700. A perfect practice record maps to 920.</p><p class="how"><b>Suggested date.</b> The date uses the gap to ${READY_TARGET}, weak spots, skill-area gaps, Learn checks, and study pace. Below ${PASS_SCORE} it is at least 14 days out; below ${READY_TARGET}, at least 10. It stays between 5 and 90 days.</p><p class="how"><b>When a score or date is shown.</b> ${FORECAST_MIN_QUESTIONS} quiz questions, ${FORECAST_MIN_DOMAINS} skill areas, ${FORECAST_MIN_CHECKS} Learn checks, and ${FORECAST_MIN_DAYS} study days.</p></details>`;
     shell({top:'<button type="button" class="textbtn" id="home">Home</button><span class="grow">Progress</span>',body,dock:null});
     document.getElementById('home').onclick=home;
     const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
