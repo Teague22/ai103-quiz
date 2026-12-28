@@ -35,9 +35,9 @@
       "q": "In Foundry safety benchmarks, what does a lower Attack Success Rate (ASR) indicate?",
       "o": [
        "The model is more robust against producing harmful content",
-       "The model is slower",
-       "The model costs less",
-       "The model has a smaller context window"
+       "The model is slower, because a lower ASR means the safety check takes longer",
+       "The model costs less, because fewer harmful completions are billed",
+       "The model has a smaller context window, which limits how much harmful text it can produce"
       ],
       "a": 0,
       "e": "ASR measures how often adversarial prompts succeed; a lower value means the model resists harmful requests better."
@@ -117,9 +117,9 @@
       "q": "A deployment returns HTTP 429. What does this most directly indicate?",
       "o": [
        "A rate limit was exceeded or capacity is temporarily constrained",
-       "The deployment was deleted",
-       "The API key is invalid",
-       "The request used the wrong region"
+       "The deployment was deleted, and the service reports a missing deployment as HTTP 429",
+       "The API key is invalid, and Foundry returns 429 instead of 401 for a bad key",
+       "The request used the wrong region, so the deployment throttled the call with HTTP 429"
       ],
       "a": 0,
       "e": "429 means Too Many Requests: either the TPM/RPM limit was hit or the service is under capacity pressure."
@@ -160,10 +160,10 @@
      {
       "q": "Why use a managed identity for an app running in Azure?",
       "o": [
-       "It increases model accuracy",
+       "It increases model accuracy, because managed identity requests are routed to a higher-quality deployment",
        "It lets the app obtain Entra tokens without storing a secret",
-       "It disables content filters",
-       "It gives unlimited quota"
+       "It disables content filters, because identity-based calls skip moderation",
+       "It gives unlimited quota, because managed identities are not subject to TPM limits"
       ],
       "a": 1,
       "e": "Managed identities are Entra identities managed by Azure, so no client secret needs to be stored."
@@ -171,10 +171,10 @@
      {
       "q": "A standard deployment is hitting its TPM limit and unused quota remains for that model. What is the usual first scaling step?",
       "o": [
-       "Disable content filters",
+       "Disable content filters, because filter checks consume the deployment's TPM allocation",
        "Raise the deployment's tokens-per-minute allocation",
-       "Switch every request to a batch deployment",
-       "Delete the Foundry project"
+       "Switch every request to a batch deployment, which has no TPM limit",
+       "Delete the Foundry project and recreate it, which resets the deployment's TPM limit"
       ],
       "a": 1,
       "e": "If quota is still available, raise the deployment TPM so its rate limit increases. Request more quota only after the existing allocation is used up."
@@ -212,10 +212,10 @@
      {
       "q": "Which is a mitigation at the system message and grounding layer?",
       "o": [
-       "Enabling a private endpoint",
+       "Enabling a private endpoint, which is a system-message control because traffic stays inside the virtual network",
        "Adding retrieved trusted data to the prompt with RAG",
-       "Choosing a smaller model",
-       "Adding a feedback button"
+       "Choosing a smaller model, which follows the system message more closely than a large model",
+       "Adding a feedback button, which is the system-message layer's way to collect grounding corrections"
       ],
       "a": 1,
       "e": "Grounding prompts with trusted retrieved data is a prompt-layer mitigation."
@@ -223,10 +223,10 @@
      {
       "q": "What does a safety defect rate represent?",
       "o": [
-       "The share of blocked users",
-       "Average latency per request",
+       "The share of users who were blocked by a content filter during the evaluation",
+       "The average latency per request for responses that the safety system reviewed",
        "The percentage of responses above a severity threshold",
-       "The number of tokens used"
+       "The number of tokens used by responses that failed a safety check"
       ],
       "a": 2,
       "e": "Defect rate is the percentage of responses whose severity exceeds the chosen threshold."
@@ -234,10 +234,10 @@
      {
       "q": "In responsible AI instrumentation, what is explanation tooling for?",
       "o": [
-       "Raising the model's tokens-per-minute quota",
+       "Raising the model's tokens-per-minute quota so evaluators can score more responses",
        "Showing why an evaluator or safety check scored a response as it did",
-       "Replacing safety evaluations with a single pass/fail",
-       "Encrypting prompts at rest"
+       "Replacing safety evaluations with a single pass/fail so reviewers do not need a reason",
+       "Encrypting prompts at rest so an explanation cannot leak the original request"
       ],
       "a": 1,
       "e": "Explanation tooling, such as the reason returned with an evaluator score, helps reviewers see why a quality or safety result was assigned so they can choose a mitigation."
@@ -312,9 +312,9 @@
       "q": "In function calling, who executes the function?",
       "o": [
        "Your application code runs it and returns the output",
-       "The model runs it internally",
-       "The vector store runs it",
-       "Azure AI Search runs it"
+       "The model runs it internally and returns only the final answer",
+       "The vector store runs it when the function name matches a stored document",
+       "Azure AI Search runs it as a custom skill during the function-calling turn"
       ],
       "a": 0,
       "e": "The model only emits a function call with arguments; your code executes the function and returns the result."
@@ -355,10 +355,10 @@
      {
       "q": "Which limitation applies to the code interpreter tool?",
       "o": [
-       "It cannot run Python",
-       "It only works with images",
+       "It cannot run Python, so the agent must supply precomputed results",
+       "It only works with images, and cannot open CSV or other data files",
        "It runs in a sandbox without external network access",
-       "It requires a GPU in your app"
+       "It requires a GPU in your app, because the sandbox runs on the client machine"
       ],
       "a": 2,
       "e": "Code interpreter executes in a sandboxed environment with no external network access."
@@ -407,10 +407,10 @@
      {
       "q": "Which problem is fine-tuning best suited to solve?",
       "o": [
-       "The deployment is rate limited",
-       "The index is missing documents",
+       "The deployment is rate limited, and fine-tuning raises the model's TPM quota",
+       "The index is missing documents, and fine-tuning stores those documents in the model",
        "The model inconsistently follows a required brand style and format",
-       "The model lacks today's prices"
+       "The model lacks today's prices, and fine-tuning is how current prices are added"
       ],
       "a": 2,
       "e": "Fine-tuning embeds consistent style and format into the model; missing or changing facts are better handled with RAG."
@@ -418,10 +418,10 @@
      {
       "q": "What is the recommended order for optimisation?",
       "o": [
-       "Increase temperature first",
+       "Increase temperature first, then add RAG, then fine-tune only if answers are still too deterministic",
        "Prompt engineering, then RAG for knowledge, then fine-tuning for consistency",
-       "RAG only",
-       "Fine-tune first, then prompts"
+       "RAG only, because prompting and fine-tuning cannot fix missing knowledge",
+       "Fine-tune first, then write prompts, then add RAG if the fine-tuned model still lacks facts"
       ],
       "a": 1,
       "e": "Start simple with prompts, add RAG when accuracy needs external knowledge, and fine-tune when consistent behaviour is still missing."
@@ -448,9 +448,9 @@
      {
       "q": "What is a hosted agent?",
       "o": [
-       "A YAML-only workflow",
-       "A model deployment without tools",
-       "A SharePoint connector",
+       "A YAML-only workflow that Foundry runs without any application code",
+       "A model deployment without tools, published so other projects can call it",
+       "A SharePoint connector that hosts the agent's files inside Foundry",
        "A containerised agent written in code and hosted by Foundry"
       ],
       "a": 3,
@@ -459,10 +459,10 @@
      {
       "q": "How do callers authenticate to a published agent endpoint?",
       "o": [
-       "With an API key",
-       "With a SAS token",
+       "With an API key copied from the Foundry resource and sent on every agent call",
+       "With a SAS token generated for the published agent endpoint",
        "With Microsoft Entra ID and the Foundry User role",
-       "Anonymously"
+       "Anonymously, because a published agent endpoint does not require authentication"
       ],
       "a": 2,
       "e": "Agent endpoints use Entra ID authentication; callers need Foundry User on the agent, and API keys are not supported."
@@ -471,9 +471,9 @@
       "q": "Tool calls work in development but fail with authorization errors after publishing. What is a likely cause?",
       "o": [
        "The agent's own Entra identity lacks roles on the tool's resources",
-       "The endpoint URL changed",
-       "The prompt is too long",
-       "The model was deleted"
+       "The endpoint URL changed when the agent was published, so tool calls go to the old host",
+       "The prompt is too long after publishing, and the tool rejects the oversized request",
+       "The model was deleted during publishing, so tool calls fail authorization"
       ],
       "a": 0,
       "e": "Each agent has a dedicated identity that does not inherit project permissions, so it needs its own role assignments."
@@ -489,10 +489,10 @@
      {
       "q": "What is the main benefit of MCP dynamic tool discovery?",
       "o": [
-       "It disables authentication",
-       "It removes the need for a model",
+       "It disables authentication, so the agent can call any tool the server exposes",
+       "It removes the need for a model, because the MCP server chooses and runs the tools",
        "Tools can be updated on the server without changing the agent",
-       "It stores conversation memory"
+       "It stores conversation memory on the MCP server between agent runs"
       ],
       "a": 2,
       "e": "With MCP the agent discovers tools from the server at runtime, so server-side tool changes do not require agent changes."
@@ -523,9 +523,9 @@
       "q": "What does Foundry IQ provide to agents?",
       "o": [
        "Managed, shareable knowledge bases built on Azure AI Search",
-       "Speech synthesis",
-       "Quota management",
-       "Image generation"
+       "Speech synthesis, so agents can read retrieved passages aloud",
+       "Quota management for model deployments used by the agents",
+       "Image generation grounded on the documents in the knowledge base"
       ],
       "a": 0,
       "e": "Foundry IQ is a managed knowledge platform on Azure AI Search that exposes knowledge bases to agents over MCP."
@@ -586,9 +586,9 @@
       "q": "What does an A2A Agent Card describe?",
       "o": [
        "The agent's identity, endpoints, skills and security schemes",
-       "The vector index schema",
-       "The billing plan",
-       "The model's training data"
+       "The vector index schema the agent uses for retrieval",
+       "The billing plan and quota assigned to the remote agent",
+       "The model's training data and fine-tuning history"
       ],
       "a": 0,
       "e": "An Agent Card is a structured description that lets other agents discover capabilities and how to connect."
@@ -626,10 +626,10 @@
      {
       "q": "What does a reflection or self-critique loop do?",
       "o": [
-       "Retrains the model",
+       "Retrains the model on the failed outputs before the next user request",
        "Has a model review and revise output against criteria",
-       "Increases quota",
-       "Deletes low-quality data"
+       "Increases quota so the model can generate a longer revised answer",
+       "Deletes low-quality data from the index after the model reviews it"
       ],
       "a": 1,
       "e": "Reflection evaluates generated output against criteria and revises it, optionally over several iterations."
@@ -649,9 +649,9 @@
       "q": "BLEU and ROUGE are examples of which kind of metric?",
       "o": [
        "NLP similarity metrics that compare output with reference text",
-       "Cost metrics",
-       "Safety classifiers",
-       "Latency measures"
+       "Cost metrics that estimate spend from the length of the generated text",
+       "Safety classifiers that score harmful content against a reference answer",
+       "Latency measures that compare generation time with a reference run"
       ],
       "a": 0,
       "e": "BLEU and ROUGE are deterministic NLP metrics that compare generated text with reference text."
@@ -695,10 +695,10 @@
      {
       "q": "Why is video generation described as asynchronous?",
       "o": [
-       "It requires manual approval",
+       "It requires manual approval before the service will start generating the video",
        "You submit a job, poll its status, and download the result when complete",
-       "It returns the video immediately",
-       "It runs only at night"
+       "It returns the video immediately in the create response",
+       "It runs only at night, when video capacity is reserved for queued jobs"
       ],
       "a": 1,
       "e": "Video jobs take time, so the client creates the job, checks status until completion, then downloads."
@@ -780,10 +780,10 @@
      {
       "q": "What does enableSegment: true do in a Content Understanding video analyzer?",
       "o": [
-       "Disables field extraction",
-       "Deletes the audio track",
+       "Disables field extraction, so the analyzer returns only the raw video transcript",
+       "Deletes the audio track, leaving only the visual segments",
        "Splits the video into segments based on your description",
-       "Converts video to images only"
+       "Converts the video to images only, with one image per second"
       ],
       "a": 2,
       "e": "With segmentation enabled, the model divides the video into segments following your natural-language segmentation instructions."
@@ -791,10 +791,10 @@
      {
       "q": "What is good practice when generating alt text for accessibility?",
       "o": [
-       "Always start with 'image of'",
-       "Describe every pixel in detail",
+       "Always start with 'image of', so screen readers announce that a picture follows",
+       "Describe every pixel in detail, so no visual information is omitted",
        "Convey the image's purpose and meaningful content concisely",
-       "Include the file name"
+       "Include the file name, because the file name is the most stable description"
       ],
       "a": 2,
       "e": "Alt text should briefly convey the purpose and meaningful content of the image."
@@ -854,10 +854,10 @@
      {
       "q": "Which technologies does Microsoft use to mark supported AI-generated images for provenance?",
       "o": [
-       "Database triggers",
+       "Database triggers that write a provenance row when an image is generated",
        "C2PA Content Credentials and invisible watermarks",
-       "QR codes only",
-       "SSL certificates"
+       "QR codes only, printed in the corner of each generated image",
+       "SSL certificates attached to the image file when it is downloaded"
       ],
       "a": 1,
       "e": "Supported generated images carry cryptographically signed C2PA Content Credentials and invisible watermarks."
@@ -865,10 +865,10 @@
      {
       "q": "What does multimodal moderation analyse in addition to the image itself?",
       "o": [
-       "The file's metadata only",
+       "The file's metadata only, such as camera model and creation date",
        "Text, including text extracted from the image by OCR",
-       "The image's colour profile",
-       "The user's location"
+       "The image's colour profile, which is scored separately from the pixels",
+       "The user's location, which is sent with the image for regional safety rules"
       ],
       "a": 1,
       "e": "Multimodal moderation evaluates images together with text, including OCR-extracted text."
@@ -901,9 +901,9 @@
      {
       "q": "Language detection returns '(unknown)' with a score of 0. What does this indicate?",
       "o": [
-       "The text is English",
-       "The key is invalid",
-       "The text is too long",
+       "The text is English, and English is reported as unknown when the score is 0",
+       "The key is invalid, and Language reports a bad key as an unknown language",
+       "The text is too long, so the service returns unknown instead of a language",
        "The service could not determine the language, for example due to encoding issues"
       ],
       "a": 3,
@@ -942,10 +942,10 @@
      {
       "q": "What happens if you call Translator's translate method without from_language?",
       "o": [
-       "It returns the original text",
+       "It returns the original text unchanged and does not attempt translation",
        "Translator detects the source language automatically",
-       "It assumes English",
-       "The request fails"
+       "It assumes English as the source language",
+       "The request fails until from_language is supplied"
       ],
       "a": 1,
       "e": "When from_language is omitted, Azure Translator automatically detects the source language."
@@ -1005,10 +1005,10 @@
      {
       "q": "What extra storage does the Azure Speech MCP server require?",
       "o": [
-       "A vector store",
+       "A vector store that holds the audio embeddings the Speech MCP server searches",
        "An Azure Storage blob container accessed with a SAS URL",
-       "A SQL database",
-       "A Cosmos DB database"
+       "A SQL database that stores each audio file as a row",
+       "A Cosmos DB database that stores the Speech MCP server's session state"
       ],
       "a": 1,
       "e": "The Speech MCP server reads and writes audio files in a blob container using a SAS URL."
@@ -1016,10 +1016,10 @@
      {
       "q": "What does semantic VAD do in Voice Live?",
       "o": [
-       "Generates avatars",
+       "Generates avatars that lip-sync to the detected speech turns",
        "Detects speech turns, including end of utterance and interruptions",
-       "Translates speech",
-       "Encrypts audio"
+       "Translates speech into the session language before turn detection",
+       "Encrypts audio frames before they are sent over the Voice Live connection"
       ],
       "a": 1,
       "e": "Azure semantic voice activity detection determines when a speaker starts and finishes, enabling natural turn-taking."
@@ -1097,9 +1097,9 @@
       "q": "What is a knowledge store used for?",
       "o": [
        "Persisting enriched data as JSON, tables or image files for analysis and integration",
-       "Hosting models",
-       "Storing API keys",
-       "Caching query results"
+       "Hosting models that the indexer calls during enrichment",
+       "Storing API keys used by the skillset",
+       "Caching query results so repeated searches do not hit the index"
       ],
       "a": 0,
       "e": "A knowledge store saves projections of enriched content in Azure Storage for downstream use."
@@ -1170,9 +1170,9 @@
      {
       "q": "What does semantic ranker do?",
       "o": [
-       "Chunks documents",
-       "Creates embeddings during indexing",
-       "Stores documents in blob storage",
+       "Chunks documents during indexing so each chunk can be ranked separately",
+       "Creates embeddings during indexing and stores them on the semantic configuration",
+       "Stores documents in blob storage and ranks them by blob size",
        "Re-ranks initial results using language understanding models"
       ],
       "a": 3,
@@ -1222,10 +1222,10 @@
      {
       "q": "What is the purpose of a custom classifier?",
       "o": [
-       "To redact PII",
+       "To redact PII from each uploaded document before extraction",
        "To identify document types so they can be routed to the right extraction model",
-       "To generate images",
-       "To translate documents"
+       "To generate images of each form for a human reviewer",
+       "To translate documents into the language of the extraction model"
       ],
       "a": 1,
       "e": "Custom classification models determine a document's type before extraction."
@@ -1286,9 +1286,9 @@
       "q": "How does a client get results after submitting content for analysis?",
       "o": [
        "It polls the operation results until the status is Succeeded",
-       "The response contains results immediately",
-       "It subscribes to email",
-       "It reads from a knowledge store"
+       "The response contains the results immediately, so no polling is needed",
+       "It subscribes to email, and the results arrive as an attachment",
+       "It reads the results from a knowledge store that the analyzer updates"
       ],
       "a": 0,
       "e": "Analysis is asynchronous; the client polls using the operation ID until completion."
@@ -1296,10 +1296,10 @@
      {
       "q": "When is agentic mode in Content Understanding appropriate?",
       "o": [
-       "For generating images",
-       "For simple field extraction",
+       "For generating images from a document's figures",
+       "For simple field extraction from a single short form",
        "When answers require multistep reasoning across document evidence",
-       "For translating speech"
+       "For translating speech captured during document upload"
       ],
       "a": 2,
       "e": "Agentic mode is for complex document analysis needing reasoning, calculations or validation across evidence."
@@ -1307,9 +1307,9 @@
      {
       "q": "What does the baseAnalyzerId property specify?",
       "o": [
-       "The API key",
-       "The output file name",
-       "The Azure region",
+       "The API key the custom analyzer uses to call the Foundry resource",
+       "The output file name the analyzer writes after each analysis",
+       "The Azure region where the custom analyzer must run",
        "The base analyzer type the custom analyzer builds on, such as prebuilt-document"
       ],
       "a": 3,
