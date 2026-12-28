@@ -2,21 +2,23 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="format-detection" content="telephone=no,email=no,date=no">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AI-103 Quiz">
-<meta name="theme-color" content="#14161c"><title>AI-103 Quiz</title>
+<meta name="theme-color" content="#f4f0e8"><title>AI-103 Quiz</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <script>(function(){var v=window.visualViewport,h=v?v.height:window.innerHeight;if(h)document.documentElement.style.setProperty('--app-h',Math.round(h)+'px');})();</script>
 <style>
 :root{
-  --bg:#14161c;--card:#1e212a;--line:#2c303b;--txt:#eceae4;--mut:#9a9caa;
-  --acc:#7aa2ff;--ok:#3ecf8e;--bad:#ff6b6b;--gold:#e6c36a;--app-h:100dvh
+  --bg:#f4f0e8;--card:#fffdf8;--line:#ddd4c6;--txt:#1d2430;--mut:#6d675c;
+  --acc:#2f5fbf;--ok:#0f6b38;--bad:#9f1d16;--gold:#6b4e0a;--track:#e6dfd2;
+  --report:#eef3fb;--sel:#eef3fb;--okbg:#d9f3e4;--badbg:#fde4e1;--goldbg:#f3e6c4;
+  --cardglass:rgba(255,253,248,.88);--app-h:100dvh
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{
-  height:100%;background:var(--bg);overflow:hidden;
+  height:100%;background:var(--bg);overflow:hidden;color-scheme:light;
   -webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation
 }
 body{
@@ -28,10 +30,25 @@ body{
   padding-left:calc(env(safe-area-inset-left, 0px) + 16px);
   padding-right:calc(env(safe-area-inset-right, 0px) + 16px)
 }
+.shapes{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.shape{position:absolute;border-radius:40%;filter:blur(0.2px)}
+.s1{width:220px;height:220px;left:-70px;top:40px;background:rgba(47,95,191,.16);border-radius:46% 54% 60% 40%;animation:drift1 28s ease-in-out infinite}
+.s2{width:160px;height:160px;right:-40px;top:180px;background:rgba(196,149,90,.22);border-radius:58% 42% 48% 52%;animation:drift2 34s ease-in-out infinite}
+.s3{width:190px;height:140px;left:40px;bottom:80px;background:rgba(90,140,170,.16);border-radius:50% 40% 55% 45%;animation:drift3 32s ease-in-out infinite}
+.s4{width:90px;height:90px;right:36px;bottom:210px;border:2px solid rgba(47,95,191,.22);background:transparent;border-radius:28%;animation:drift4 26s ease-in-out infinite}
+.s5{width:70px;height:70px;left:28px;top:360px;border:2px solid rgba(176,122,70,.28);background:rgba(255,253,248,.15);border-radius:50%;animation:drift5 30s ease-in-out infinite}
+.s6{width:120px;height:120px;right:80px;top:-30px;background:rgba(47,95,191,.10);border-radius:40% 60% 45% 55%;animation:drift6 36s ease-in-out infinite}
+@keyframes drift1{0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(36px,48px) rotate(18deg)}}
+@keyframes drift2{0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(-42px,30px) rotate(-22deg)}}
+@keyframes drift3{0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(28px,-40px) rotate(14deg)}}
+@keyframes drift4{0%,100%{transform:translate(0,0) rotate(12deg)}50%{transform:translate(-24px,-36px) rotate(48deg)}}
+@keyframes drift5{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-26px)}}
+@keyframes drift6{0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(-20px,34px) rotate(-16deg)}}
 button,input,select,textarea{font-family:inherit;font-size:16px;touch-action:manipulation}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .wrap{
+  position:relative;z-index:1;
   width:min(640px, 100%);flex:1 1 auto;min-height:0;min-width:0;
   display:flex;flex-direction:column
 }
@@ -47,46 +64,46 @@ button{cursor:pointer}
 .dock{
   flex:none;display:flex;gap:10px;width:100%;
   padding:10px 0 calc(env(safe-area-inset-bottom, 0px) + 10px);
-  background:var(--bg);border-top:1px solid var(--line)
+  background:rgba(244,240,232,.9);border-top:1px solid var(--line);backdrop-filter:blur(8px)
 }
-.bar{flex:none;height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin:0 0 10px;width:100%}
+.bar{flex:none;height:6px;background:var(--track);border-radius:9px;overflow:hidden;margin:0 0 10px;width:100%}
 .bar i{display:block;height:100%;background:var(--acc);width:0}
 h1{font-size:22px;margin:0}h2{font-size:20px;line-height:1.35;margin:0 0 14px;font-weight:680;white-space:pre-wrap;overflow-wrap:anywhere}
 h3{font-size:14px;color:var(--mut);margin:16px 0 8px;font-weight:650}
 .kicker{color:var(--mut);font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin:2px 0 6px}
 .lead{color:var(--mut);font-size:14.5px;margin:0 0 12px;overflow-wrap:anywhere}
-code{font:13.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#11131a;border:1px solid var(--line);border-radius:5px;padding:0 4px;overflow-wrap:anywhere;word-break:break-word}
+code{font:13.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#efe8dc;border:1px solid var(--line);border-radius:5px;padding:0 4px;overflow-wrap:anywhere;word-break:break-word}
 .opt{
   display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;
-  background:var(--card);color:var(--txt);border:1.5px solid var(--line);border-radius:14px;
-  padding:12px 14px;margin:0 0 10px;font-size:16px;line-height:1.4;min-height:48px
+  background:var(--cardglass);color:var(--txt);border:1.5px solid var(--line);border-radius:14px;
+  padding:12px 14px;margin:0 0 10px;font-size:16px;line-height:1.4;min-height:48px;backdrop-filter:blur(6px)
 }
 .opt b{flex:none;color:var(--acc);font-size:16px}
 .opt span{flex:1;min-width:0;overflow-wrap:anywhere}
-.opt.sel{border-color:var(--acc);background:#232a3d}
-.opt.ok{border-color:var(--ok);background:#173126}
-.opt.bad{border-color:var(--bad);background:#3a1f22}
+.opt.sel{border-color:var(--acc);background:var(--sel)}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.bad{border-color:var(--bad);background:var(--badbg)}
 .opt:disabled{opacity:1}
 .lbl{color:var(--mut);font-size:14px;margin:12px 0 8px;display:flex;justify-content:space-between;gap:8px}
 .conf{display:flex;gap:8px}
 .conf button{
   flex:1;min-height:48px;padding:12px 0;border-radius:12px;
-  border:1.5px solid var(--line);background:var(--card);color:var(--txt);font-size:16px;font-weight:700
+  border:1.5px solid var(--line);background:var(--cardglass);color:var(--txt);font-size:16px;font-weight:700
 }
-.conf button.sel{border-color:var(--acc);background:#232a3d}
+.conf button.sel{border-color:var(--acc);background:var(--sel)}
 .hint{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:4px}
-.fb{margin:14px 0 8px;padding:14px;border-radius:14px;font-size:15.5px;background:var(--card);border-left:4px solid var(--ok);overflow-wrap:anywhere}
+.fb{margin:14px 0 8px;padding:14px;border-radius:14px;font-size:15.5px;background:var(--cardglass);border-left:4px solid var(--ok);overflow-wrap:anywhere}
 .fb.bad{border-color:var(--bad)}
 .fb-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .fb-body{white-space:pre-wrap;overflow-wrap:anywhere}
 .fb small,.return-note{display:block;color:var(--mut);margin-top:8px}
 .combo-line{color:var(--gold);font-weight:700;margin-bottom:4px}
-.xptag{flex:none;color:#1a1406;background:var(--gold);font-weight:800;font-size:13px;border-radius:999px;padding:3px 8px}
+.xptag{flex:none;color:#1d2430;background:#e6c36a;font-weight:800;font-size:13px;border-radius:999px;padding:3px 8px}
 .btn{
   flex:1;min-height:48px;padding:14px 12px;border:0;border-radius:14px;
-  background:var(--acc);color:#0d1020;font-size:16px;font-weight:750
+  background:var(--acc);color:#fffdf8;font-size:16px;font-weight:750
 }
-.btn.sec{background:var(--card);color:var(--txt);flex:0 0 34%;border:1.5px solid var(--line)}
+.btn.sec{background:var(--cardglass);color:var(--txt);flex:0 0 34%;border:1.5px solid var(--line)}
 .btn:disabled{opacity:.35}
 .textbtn{
   flex:none;min-height:44px;padding:8px 2px;background:none;border:0;
@@ -97,37 +114,38 @@ code{font:13.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;backgr
 .reward{text-align:center;margin:0 0 16px}
 .reward b{display:block;color:var(--gold);font-size:18px;font-weight:800}
 .reward span{display:block;color:var(--mut);font-size:14px;margin-top:2px}
-.row{display:flex;gap:10px;align-items:flex-start;background:var(--card);border-radius:12px;padding:12px;margin-bottom:8px;font-size:14.5px}
+.row{display:flex;gap:10px;align-items:flex-start;background:var(--cardglass);border-radius:12px;padding:12px;margin-bottom:8px;font-size:14.5px}
 .row .ico{flex:none}
 .row div{min-width:0;overflow-wrap:anywhere}
-.tag{font-size:12px;padding:2px 7px;border-radius:9px;background:#3a3220;color:var(--gold);margin-left:6px;white-space:nowrap}
+.tag{font-size:12px;padding:2px 7px;border-radius:9px;background:var(--goldbg);color:var(--gold);margin-left:6px;white-space:nowrap}
 .row small{display:block;color:var(--mut);margin-top:4px;overflow-wrap:anywhere}
 .toast{
   position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom, 0px) + 78px);
-  transform:translateX(-50%);background:#0c0e14;color:var(--txt);
+  transform:translateX(-50%);background:var(--card);color:var(--txt);
   border:1px solid var(--line);padding:10px 14px;border-radius:14px;
   font-size:14.5px;display:none;z-index:8;pointer-events:none;
-  max-width:min(420px, calc(100% - 32px));text-align:center
+  max-width:min(420px, calc(100% - 32px));text-align:center;
+  box-shadow:0 8px 24px rgba(29,36,48,.12)
 }
 #fx{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
 .flash{position:absolute;inset:0;animation:flash .72s ease forwards}
-.flash.ok{background:rgba(62,207,142,.42);box-shadow:inset 0 0 90px rgba(62,207,142,.85)}
-.flash.bad{background:rgba(255,70,90,.46);box-shadow:inset 0 0 100px rgba(255,40,60,.9)}
-.flash.combo{background:rgba(230,195,106,.48);box-shadow:inset 0 0 110px rgba(255,190,60,.9)}
-.flash.mega{animation:flash2 .9s ease forwards;background:rgba(255,214,90,.55);box-shadow:inset 0 0 120px rgba(255,160,40,.95)}
+.flash.ok{background:rgba(15,107,56,.18);box-shadow:inset 0 0 90px rgba(15,107,56,.28)}
+.flash.bad{background:rgba(159,29,22,.16);box-shadow:inset 0 0 100px rgba(159,29,22,.28)}
+.flash.combo{background:rgba(138,100,16,.18);box-shadow:inset 0 0 110px rgba(138,100,16,.28)}
+.flash.mega{animation:flash2 .9s ease forwards;background:rgba(184,140,32,.22);box-shadow:inset 0 0 120px rgba(184,140,32,.32)}
 .spark{position:absolute;left:50%;top:42%;width:9px;height:9px;border-radius:2px;opacity:1;animation:spark .8s ease-out forwards}
 .floater{
   position:absolute;left:50%;top:58%;font-weight:900;font-size:30px;color:var(--gold);
-  text-shadow:0 2px 0 #000,0 0 16px rgba(0,0,0,.7);animation:floaty .85s ease forwards
+  text-shadow:0 1px 0 #fffdf8,0 0 12px rgba(255,253,248,.9);animation:floaty .85s ease forwards
 }
 .slam{
   position:absolute;left:50%;top:34%;width:92%;text-align:center;font-weight:900;
-  font-size:clamp(26px, 9vw, 44px);letter-spacing:.03em;color:#fff;line-height:1;
-  text-shadow:0 3px 0 #14161c,0 0 22px rgba(0,0,0,.8),0 0 28px var(--gold);
+  font-size:clamp(26px, 9vw, 44px);letter-spacing:.03em;color:var(--txt);line-height:1;
+  text-shadow:0 2px 0 #fffdf8,0 0 18px rgba(255,253,248,.95),0 0 22px var(--gold);
   animation:slam .8s cubic-bezier(.15,1.35,.35,1) forwards
 }
 .slam.big{font-size:clamp(34px, 13vw, 68px)}
-.slam.bad{text-shadow:0 3px 0 #2a0a10,0 0 22px rgba(0,0,0,.8),0 0 28px var(--bad)}
+.slam.bad{text-shadow:0 2px 0 #fffdf8,0 0 18px rgba(255,253,248,.95),0 0 22px var(--bad)}
 .ring{
   position:absolute;left:50%;top:36%;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;
   background:conic-gradient(from 0deg,transparent,var(--gold),transparent,var(--acc),transparent,var(--ok),transparent);
@@ -137,26 +155,27 @@ code{font:13.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;backgr
 }
 .bar i,.xpbar i,.mini i{transition:width .35s ease}
 .card:active,.btn:active,.opt:active,.strip:active{transform:scale(.985)}
-.wrap[data-heat="3"] .btn{box-shadow:0 0 18px rgba(230,195,106,.45)}
-.wrap[data-heat="5"] .btn{box-shadow:0 0 24px rgba(255,140,40,.6)}
-.wrap[data-heat="10"] .btn{box-shadow:0 0 28px rgba(255,80,140,.7)}
-.wrap[data-heat="3"] .bar i,.wrap[data-heat="5"] .bar i,.wrap[data-heat="10"] .bar i{background:linear-gradient(90deg,var(--acc),var(--gold))}
+.wrap[data-heat="3"] .btn{box-shadow:0 0 18px rgba(138,100,16,.28)}
+.wrap[data-heat="5"] .btn{box-shadow:0 0 24px rgba(196,110,40,.32)}
+.wrap[data-heat="10"] .btn{box-shadow:0 0 28px rgba(180,60,110,.32)}
+.wrap[data-heat="3"] .bar i,.wrap[data-heat="5"] .bar i,.wrap[data-heat="10"] .bar i{background:linear-gradient(90deg,var(--acc),#c4a15a)}
 .pill.pop{animation:pop .45s ease}
 .card{
-  display:block;width:100%;text-align:left;background:var(--card);color:var(--txt);
-  border:1.5px solid var(--line);border-radius:16px;padding:14px;margin:0 0 10px;font-size:16px;min-height:64px
+  display:block;width:100%;text-align:left;background:var(--cardglass);color:var(--txt);
+  border:1.5px solid var(--line);border-radius:16px;padding:14px;margin:0 0 10px;font-size:16px;min-height:64px;
+  backdrop-filter:blur(6px)
 }
 .card b{display:block;font-size:17px;font-weight:750}
 .card small{display:block;color:var(--mut);font-size:13.5px;margin-top:3px;overflow-wrap:anywhere}
-.card.resume{border-color:var(--acc);background:#232a3d}
-.card:disabled{opacity:.45}
+.card.resume{border-color:var(--acc);background:rgba(238,243,251,.92)}
+.card:disabled{opacity:.55}
 .seg{display:flex;gap:8px;margin:0 0 10px}
 .seg button{
   flex:1;min-height:44px;padding:10px 0;border-radius:12px;
-  border:1.5px solid var(--line);background:var(--card);color:var(--txt);font-size:16px;font-weight:700
+  border:1.5px solid var(--line);background:var(--cardglass);color:var(--txt);font-size:16px;font-weight:700
 }
-.seg button.sel{border-color:var(--acc);background:#232a3d}
-.mini{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}
+.seg button.sel{border-color:var(--acc);background:var(--sel)}
+.mini{height:6px;background:var(--track);border-radius:9px;overflow:hidden;margin-top:8px}
 .mini i{display:block;height:100%;background:var(--ok);width:0}
 .domline{margin:0 0 12px}
 .domline .dh{display:flex;justify-content:space-between;gap:8px;font-size:14.5px}
@@ -166,37 +185,36 @@ code{font:13.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;backgr
 .dots{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 6px}
 .dots button{
   min-width:44px;height:44px;padding:0 4px;border-radius:10px;
-  border:1.5px solid var(--line);background:var(--card);color:var(--mut);font-size:16px;font-weight:650
+  border:1.5px solid var(--line);background:var(--cardglass);color:var(--mut);font-size:16px;font-weight:650
 }
 .dots button.ans{border-color:var(--acc);color:var(--txt)}
-.dots button.cur{background:#232a3d;color:var(--acc)}
+.dots button.cur{background:var(--sel);color:var(--acc)}
 .link{display:block;width:100%;background:none;border:0;color:var(--acc);font-size:16px;min-height:44px;padding:8px 0;text-align:center}
 .pill{
   display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:26px;padding:0 7px;
-  border-radius:999px;background:#3a3220;color:var(--gold);font-weight:800;font-size:14px
+  border-radius:999px;background:var(--goldbg);color:var(--gold);font-weight:800;font-size:14px
 }
 .pill.hot{box-shadow:0 0 0 1px var(--gold)}
 .strip{
-  display:block;width:100%;text-align:left;background:var(--card);color:var(--txt);
-  border:1.5px solid var(--line);border-radius:14px;padding:10px 12px 8px;font-size:16px
+  display:block;width:100%;text-align:left;background:var(--cardglass);color:var(--txt);
+  border:1.5px solid var(--line);border-radius:14px;padding:10px 12px 8px;font-size:16px;backdrop-filter:blur(6px)
 }
 .strip-main{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .strip-main b{font-weight:800}
 .rank{color:var(--mut);font-weight:650;margin-left:6px}
 .streak{color:var(--mut);font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
 .streak.on{color:var(--gold)}
-.streak.live{color:#c6a15a}
-.xpbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}
-.xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--gold))}
+.streak.live{color:var(--gold)}
+.xpbar{height:6px;background:var(--track);border-radius:9px;overflow:hidden;margin-top:8px}
+.xpbar i{display:block;height:100%;width:0;background:var(--acc)}
 .strip-sub{color:var(--mut);font-size:12.5px;margin-top:4px}
-details.fold{margin-top:6px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:0 12px 8px}
+details.fold{margin-top:6px;background:var(--cardglass);border:1.5px solid var(--line);border-radius:16px;padding:0 12px 8px;backdrop-filter:blur(6px)}
 details.fold summary{
   min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
   cursor:pointer;font-size:16px;font-weight:700;list-style:none
 }
 details.fold summary::-webkit-details-marker{display:none}
 details.fold summary .mut{color:var(--mut);font-weight:550;font-size:13px;text-align:right}
-details.fold summary .foldmeta{display:flex;align-items:center;gap:8px;margin-left:auto}
 details.fold summary .foldstate{
   flex:none;min-width:62px;text-align:center;font-size:12.5px;font-weight:750;
   color:var(--acc);border:1.5px solid var(--line);border-radius:999px;padding:4px 8px
@@ -207,11 +225,11 @@ details.fold[open] summary .chev{transform:rotate(180deg)}
 .skillsum{margin:0 0 10px}
 .rules{color:var(--mut);font-size:13.5px;margin:4px 0 12px}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
-.badge{font-size:13px;line-height:1.3;padding:6px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);background:#171a21}
-.badge.on{color:#d7ffe9;border-color:#245c40;background:#173126}
+.badge{font-size:13px;line-height:1.3;padding:6px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);background:var(--cardglass)}
+.badge.on{color:var(--ok);border-color:#8fbfa4;background:var(--okbg)}
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@keyframes pop{0%{opacity:.45;box-shadow:0 0 0 0 rgba(230,195,106,.0)}35%{opacity:1;box-shadow:0 0 0 6px rgba(230,195,106,.45)}100%{opacity:1;box-shadow:0 0 0 0 rgba(230,195,106,0)}}
-@keyframes okpulse{0%{box-shadow:0 0 0 0 rgba(62,207,142,.55)}100%{box-shadow:0 0 0 14px rgba(62,207,142,0)}}
+@keyframes pop{0%{opacity:.45;box-shadow:0 0 0 0 rgba(138,100,16,0)}35%{opacity:1;box-shadow:0 0 0 6px rgba(138,100,16,.28)}100%{opacity:1;box-shadow:0 0 0 0 rgba(138,100,16,0)}}
+@keyframes okpulse{0%{box-shadow:0 0 0 0 rgba(15,107,56,.4)}100%{box-shadow:0 0 0 14px rgba(15,107,56,0)}}
 @keyframes nudge{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 @keyframes flash{0%{opacity:0}14%{opacity:1}100%{opacity:0}}
 @keyframes flash2{0%{opacity:0}12%{opacity:1}36%{opacity:.15}54%{opacity:1}100%{opacity:0}}
@@ -236,15 +254,15 @@ details.fold[open] summary .chev{transform:rotate(180deg)}
 .prose p{margin:0 0 12px}
 .prose ul,.prose ol{margin:0 0 12px;padding-left:1.25em}
 .prose li{margin:0 0 6px}
-.prose blockquote{margin:0 0 12px;padding:8px 12px;border-left:3px solid var(--acc);color:var(--mut);background:var(--card);border-radius:0 10px 10px 0}
-.prose pre{margin:0 0 12px;padding:10px 12px;background:#11131a;border:1px solid var(--line);border-radius:10px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.prose blockquote{margin:0 0 12px;padding:8px 12px;border-left:3px solid var(--acc);color:var(--mut);background:var(--cardglass);border-radius:0 10px 10px 0}
+.prose pre{margin:0 0 12px;padding:10px 12px;background:#efe8dc;border:1px solid var(--line);border-radius:10px;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .prose pre code{border:0;background:none;padding:0;font-size:13px;white-space:pre}
 .prose a{color:var(--acc)}
 .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 8px;max-width:100%;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--acc) var(--line)}
 .tablewrap::-webkit-scrollbar{height:8px}
 .tablewrap::-webkit-scrollbar-thumb{background:var(--acc);border-radius:8px}
 .tablewrap::-webkit-scrollbar-track{background:var(--line);border-radius:8px}
-.tablewrap.wide{box-shadow:inset -22px 0 16px -14px rgba(122,162,255,.7)}
+.tablewrap.wide{box-shadow:inset -22px 0 16px -14px rgba(47,95,191,.45)}
 .tablehint{display:none;color:var(--acc);font-size:13px;font-weight:650;margin:0 0 12px}
 .tablehint.show{display:block}
 .prose table{border-collapse:collapse;width:max-content;min-width:100%;table-layout:auto;font-size:13.5px}
@@ -255,15 +273,15 @@ details.fold[open] summary .chev{transform:rotate(180deg)}
 .checkq{margin:0 0 18px}
 .checkq h3{color:var(--txt);font-size:16px;margin:0 0 10px;font-weight:700}
 .page-meta{color:var(--mut);font-size:13.5px;margin:0 0 10px}
-.skillrow{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px;margin:0 0 8px;min-width:0}
+.skillrow{background:var(--cardglass);border:1.5px solid var(--line);border-radius:14px;padding:12px;margin:0 0 8px;min-width:0}
 .skillrow .dh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:14.5px}
 .skillrow .dh span:first-child{min-width:0;overflow-wrap:anywhere;font-weight:650}
 .skillrow .dh span:last-child{flex:none;color:var(--mut);text-align:right;white-space:nowrap}
 .skillrow small{display:block;color:var(--mut);margin-top:6px;overflow-wrap:anywhere}
 .mini i.weak,.skillrow .mini i.weak{background:var(--bad)}
-.mini i.shaky,.skillrow .mini i.shaky{background:var(--gold)}
+.mini i.shaky,.skillrow .mini i.shaky{background:#c4a15a}
 .mini i.fair,.skillrow .mini i.fair{background:var(--acc)}
-.note{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--card);border-left:4px solid var(--gold);overflow-wrap:anywhere}
+.note{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--cardglass);border-left:4px solid #c4a15a;overflow-wrap:anywhere}
 .note.bad{border-color:var(--bad)}
 .field{display:block;width:100%;min-height:48px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--txt);margin:0 0 10px}
 .fieldlbl{display:block;color:var(--mut);font-size:14px;margin:4px 0 6px}
@@ -274,7 +292,7 @@ details.fold[open] summary .chev{transform:rotate(180deg)}
 .copybtn{display:block;width:100%;flex:none;margin:0 0 10px}
 .btn.sec.copybtn{flex:none;width:100%}
 .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
-.statgrid div{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
+.statgrid div{background:var(--cardglass);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
 .statgrid b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
 .statgrid span{display:block;color:var(--mut);font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}
 .scorehero{text-align:center;margin:4px 0 14px}
@@ -286,25 +304,25 @@ details.fold[open] summary .chev{transform:rotate(180deg)}
 .how{color:var(--mut);font-size:14px;margin:0 0 10px;overflow-wrap:anywhere}
 .how b{color:var(--txt);font-weight:650}
 .scale{margin:4px 0 12px}
-.scale-track{position:relative;height:14px;background:var(--line);border-radius:9px;margin:20px 0 8px}
-.scale-range{position:absolute;top:0;bottom:0;background:rgba(122,162,255,.42);border-radius:9px}
-.scale-score{position:absolute;top:-6px;width:4px;height:26px;margin-left:-2px;background:var(--gold);border-radius:2px}
+.scale-track{position:relative;height:14px;background:var(--track);border-radius:9px;margin:20px 0 8px}
+.scale-range{position:absolute;top:0;bottom:0;background:rgba(47,95,191,.28);border-radius:9px}
+.scale-score{position:absolute;top:-6px;width:4px;height:26px;margin-left:-2px;background:#c4a15a;border-radius:2px}
 .scale-pass,.scale-goal{position:absolute;top:-5px;width:2px;height:24px;margin-left:-1px}
 .scale-pass{background:var(--ok)}
 .scale-goal{background:var(--acc)}
 .scale-labs{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--mut);font-size:12.5px;margin:0 0 10px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-.legend .gold{background:var(--gold)}
+.legend .gold{background:#c4a15a}
 .legend .ok{background:var(--ok)}
 .legend .acc{background:var(--acc)}
-.legend .band{background:rgba(122,162,255,.7)}
+.legend .band{background:rgba(47,95,191,.55)}
 .comp{margin:0 0 10px}
 .comp .dh{display:flex;justify-content:space-between;gap:8px;font-size:14px}
 .comp .dh span:last-child{color:var(--mut);font-variant-numeric:tabular-nums}
 .timeline{margin:6px 0 12px}
-.tl-track{height:8px;background:var(--line);border-radius:9px;margin:8px 0 10px;overflow:hidden}
-.tl-track i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--acc),var(--gold))}
+.tl-track{height:8px;background:var(--track);border-radius:9px;margin:8px 0 10px;overflow:hidden}
+.tl-track i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--acc),#c4a15a)}
 .tl-ends{display:flex;justify-content:space-between;gap:10px}
 .tl-ends span{min-width:0}
 .tl-ends span:last-child{text-align:right}
@@ -316,10 +334,18 @@ details.fold[open] summary .chev{transform:rotate(180deg)}
 .homesec{font-size:12.5px;color:var(--mut);letter-spacing:.04em;text-transform:uppercase;margin:12px 0 6px;font-weight:750}
 .card.compact{min-height:52px;padding:10px 14px;margin-bottom:8px}
 .card.compact b{font-size:16.5px}
-.card.report{border-color:#3d4a68;background:#1c2230}
-.card.practise{border-color:var(--acc);background:#232a3d}
+.card.report{border-color:var(--acc);background:rgba(238,243,251,.9)}
+.card.practise{border-color:var(--acc);background:rgba(238,243,251,.92)}
 .codecard .card{margin-bottom:8px}
 </style></head><body>
+<div class="shapes" aria-hidden="true">
+  <div class="shape s1"></div>
+  <div class="shape s2"></div>
+  <div class="shape s3"></div>
+  <div class="shape s4"></div>
+  <div class="shape s5"></div>
+  <div class="shape s6"></div>
+</div>
 <div id="fx" aria-hidden="true"></div>
 <div id="live" class="sr" aria-live="polite"></div>
 <div class="toast" id="toast"></div>
@@ -381,7 +407,7 @@ function burst(spec){
   flash.className='flash '+(kind==='mega'||kind==='level'||kind==='perfect'?'mega':kind);
   layer.appendChild(flash);
   const n=kind==='bad'?8:(kind==='mega'||kind==='level'||kind==='perfect'?28:14);
-  const colors=['#e6c36a','#3ecf8e','#7aa2ff','#ffffff','#ff8ad4','#ffd27a'];
+  const colors=['#c4a15a','#0f6b38','#2f5fbf','#fffdf8','#c46a8a','#e6c36a'];
   for(let i=0;i<n;i++){
     const p=document.createElement('i');
     p.className='spark';
@@ -391,7 +417,7 @@ function burst(spec){
     p.style.setProperty('--dy',(Math.sin(ang)*dist).toFixed(1)+'px');
     p.style.setProperty('--rot',(Math.random()*360).toFixed(0)+'deg');
     p.style.background=colors[i%colors.length];
-    if(kind==='bad')p.style.background='#ff6b6b';
+    if(kind==='bad')p.style.background='#9f1d16';
     layer.appendChild(p);
   }
   if(spec.slam){
@@ -805,7 +831,7 @@ function home(){
     const answered=S.items.filter(it=>S.a[it.id]&&S.a[it.id].ans!=null).length;
     resume=`<button type="button" class="card resume" id="resume"><b>Resume</b><small>${esc(S.label)} · ${answered}/${S.items.length} answered</small></button><button type="button" class="link" id="discard">Discard unfinished session</button>`;
   }
-  const choices=`${codeHomeCard()}${resume}<h2 class="homesec">Quiz</h2><button type="button" class="card compact" id="mixed"><b>Mixed set</b><small>Exam-weighted questions from every domain.</small></button><button type="button" class="card compact" id="weak" ${weakIds.length?'':'disabled'}><b>Weak spots (${weakIds.length})</b><small>${weakIds.length?'Wrong last time, or right with confidence 3 or lower.':'Answer a few questions and misses collect here.'}</small></button><button type="button" class="card compact" id="domains"><b>By domain</b><small>One topic at a time.</small></button><h2 class="homesec">Exams</h2><button type="button" class="card compact" id="exam"><b>Practice exam (50)</b><small>50 questions · 100 minutes · answers at the end.</small></button><h2 class="homesec">Read</h2><button type="button" class="card compact" id="learn"><b>Learn</b><small>Microsoft Learn notes and a knowledge check.</small></button><h2 class="homesec">Reports</h2><button type="button" class="card report" id="progresspg"><b>Progress</b><small>Exam estimate, skill areas, and Study profile.</small></button>`;
+  const choices=`<button type="button" class="card compact" id="settings"><b>Settings</b><small>Progress code, display name, and sync.</small></button>${resume}<h2 class="homesec">Quiz</h2><button type="button" class="card compact" id="mixed"><b>Mixed set</b><small>Exam-weighted questions from every domain.</small></button><button type="button" class="card compact" id="weak" ${weakIds.length?'':'disabled'}><b>Weak spots (${weakIds.length})</b><small>${weakIds.length?'Wrong last time, or right with confidence 3 or lower.':'Answer a few questions and misses collect here.'}</small></button><button type="button" class="card compact" id="domains"><b>By domain</b><small>One topic at a time.</small></button><h2 class="homesec">Exams</h2><button type="button" class="card compact" id="exam"><b>Practice exam (50)</b><small>50 questions · 100 minutes · answers at the end.</small></button><h2 class="homesec">Read</h2><button type="button" class="card compact" id="learn"><b>Learn</b><small>Microsoft Learn notes and a knowledge check.</small></button><h2 class="homesec">Reports</h2><button type="button" class="card report" id="progresspg"><b>Progress</b><small>Exam estimate, skill areas, and Study profile.</small></button>`;
   shell({top:stripHTML(),body:choices+statsFold(st,earned),dock:null});
   const fold=document.getElementById('fold');
   if(fold&&pick.statsOpen)fold.open=true;
@@ -820,8 +846,7 @@ function home(){
   document.getElementById('domains').onclick=domainLength;
   document.getElementById('exam').onclick=()=>{if(confirm('Start a 50-question practice exam? You get 100 minutes and see answers only at the end.'))start('exam',examPick(),'Practice exam')};
   const learnBtn=document.getElementById('learn');if(learnBtn)learnBtn.onclick=learnHome;
-  const codeBtn=document.getElementById('codebtn');if(codeBtn)codeBtn.onclick=codePage;
-  const copyHome=document.getElementById('copyhomecode');if(copyHome)copyHome.onclick=()=>{const who=currentCode();if(who)copyProgressCode(who.code)};
+  const settingsBtn=document.getElementById('settings');if(settingsBtn)settingsBtn.onclick=()=>settingsPage();
   const ex=document.getElementById('export');if(ex)ex.onclick=()=>shareJSON(fullExport(),'ai103-progress.json');
   const lr=document.getElementById('lastres');if(lr)lr.onclick=()=>{const last=DB.sessions[DB.sessions.length-1];if(!last)return;if(DB.session&&!DB.session.finished)parked=DB.session;DB.session=last;results(true)};
   const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
@@ -2305,14 +2330,6 @@ function syncStatusText(){
   if(syncPending())return 'Waiting to sync progress.';
   return 'Progress follows this code across devices.';
 }
-function codeHomeCard(){
-  const who=currentCode();
-  if(who){
-    const name=who.displayName?esc(who.displayName)+' · ':'';
-    return `<div class="codecard"><button type="button" class="card" id="codebtn"><b>${name}${esc(who.code)}</b><small>${esc(syncStatusText())}</small></button><button type="button" class="btn sec copybtn" id="copyhomecode">Copy code</button></div>`;
-  }
-  return `<button type="button" class="card compact" id="codebtn"><b>Save progress with a code</b><small>A short code lets this progress follow you to another device.</small></button>`;
-}
 function progressUrl(code){return SYNC_BASE+'/progress/'+encodeURIComponent(normalizeCode(code))}
 async function fetchRemoteProgress(code){
   const res=await fetch(progressUrl(code),{method:'GET',headers:{'Accept':'application/json'},cache:'no-store'});
@@ -2456,18 +2473,21 @@ async function enterProgressCode(code,displayName){
   const result=await syncProgress({reason:'enter'});
   return{code:normalized,displayName:name,sync:result};
 }
-function skipCodeSetup(){
-  markCodePromptDone();
-  home();
+function settingsPage(err){
+  if(typeof err!=='string')err='';
+  if(currentCode())return codePage();
+  return codeWelcomePage(err);
 }
 function codeWelcomePage(err){
   stopTimer();clearFx();
+  if(typeof err!=='string')err='';
   const msg=err?`<div class="note bad">${esc(err)}</div>`:'';
   shell({
-    top:'<span class="grow">AI-103 Quiz</span>',
-    body:`${msg}<h1>Your progress code</h1><p class="lead">Create a short code so quiz and Learn progress can follow you to another device. Anyone who types the code can load that progress, so keep it to yourself. No password.</p><label class="fieldlbl" for="dname">Display name (optional)</label><input class="field" id="dname" name="displayName" maxlength="40" autocomplete="nickname" placeholder="Optional name"><button type="button" class="card" id="createcode"><b>Create my code</b><small>Saves the progress already on this device and gives you a new code.</small></button><button type="button" class="card" id="havecode"><b>I already have a code</b><small>Loads that person's saved progress and merges it with this device.</small></button><button type="button" class="link" id="skipcode">Continue without a code</button><p class="syncnote">Quizzes and Learn still work offline without a code.</p>`,
+    top:'<button type="button" class="textbtn" id="back">Back</button><span class="grow">Settings</span>',
+    body:`${msg}<h1>Your progress code</h1><p class="lead">Create a short code so quiz and Learn progress can follow you to another device. Anyone who types the code can load that progress, so keep it to yourself. No password.</p><label class="fieldlbl" for="dname">Display name (optional)</label><input class="field" id="dname" name="displayName" maxlength="40" autocomplete="nickname" placeholder="Optional name"><button type="button" class="card" id="createcode"><b>Create my code</b><small>Saves the progress already on this device and gives you a new code.</small></button><button type="button" class="card" id="havecode"><b>I already have a code</b><small>Loads that person's saved progress and merges it with this device.</small></button><p class="syncnote">Quizzes and Learn still work offline without a code.</p>`,
     dock:null
   });
+  document.getElementById('back').onclick=home;
   document.getElementById('createcode').onclick=async()=>{
     const btn=document.getElementById('createcode');if(btn)btn.disabled=true;
     try{
@@ -2476,7 +2496,6 @@ function codeWelcomePage(err){
     }catch(e){codeWelcomePage(e&&e.message?e.message:'Could not create a code.')}
   };
   document.getElementById('havecode').onclick=()=>enterCodePage();
-  document.getElementById('skipcode').onclick=skipCodeSetup;
   const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
 }
 function enterCodePage(err){
@@ -2487,12 +2506,12 @@ function enterCodePage(err){
     body:`${msg}<p class="lead">Type the progress code from your other device. This downloads that saved progress and merges it with what is already here.</p><label class="fieldlbl" for="pcode">Progress code</label><input class="field" id="pcode" name="code" maxlength="32" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="K7MP"><label class="fieldlbl" for="dname">Display name (optional)</label><input class="field" id="dname" name="displayName" maxlength="40" autocomplete="nickname" placeholder="Optional name"><p class="syncnote">Whoever types the code gets that progress. There is no password. Older longer codes still work.</p>`,
     dock:'<button type="button" class="btn" id="loadcode">Load this code</button>'
   });
-  document.getElementById('back').onclick=()=>{if(currentCode())codePage();else if(needsCodeWelcome())codeWelcomePage();else home()};
+  document.getElementById('back').onclick=()=>settingsPage();
   const go=async()=>{
     const btn=document.getElementById('loadcode');if(btn)btn.disabled=true;
     try{
       const entered=await enterProgressCode(document.getElementById('pcode').value,document.getElementById('dname').value);
-      home();
+      settingsPage();
       toast('Loaded '+entered.code);
     }catch(e){enterCodePage(e&&e.message?e.message:'Could not load that code.')}
   };
@@ -2505,12 +2524,12 @@ function createdCodePage(){
   const who=currentCode();
   if(!who)return home();
   shell({
-    top:'<span class="grow">Your progress code</span>',
+    top:'<span class="grow">Settings</span>',
     body:`<h1>Keep this code</h1><div class="codebig" id="showcode">${esc(who.code)}</div><p class="lead">Write it down or copy it. You will need this code to load the same progress on another device.</p><button type="button" class="btn copybtn" id="copycode">Copy code</button><p class="syncnote">The code stays on this screen until you continue, even if copy is blocked.</p>`,
     dock:'<button type="button" class="btn" id="gohome">Continue</button>'
   });
   document.getElementById('copycode').onclick=()=>copyProgressCode(who.code);
-  document.getElementById('gohome').onclick=home;
+  document.getElementById('gohome').onclick=settingsPage;
   const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
 }
 function codePage(){
@@ -2519,7 +2538,7 @@ function codePage(){
   if(!who)return codeWelcomePage();
   const name=who.displayName?`<p class="lead">Display name: <b>${esc(who.displayName)}</b></p>`:'';
   shell({
-    top:'<button type="button" class="textbtn" id="back">Back</button><span class="grow">Progress code</span>',
+    top:'<button type="button" class="textbtn" id="back">Back</button><span class="grow">Settings</span>',
     body:`<p class="kicker">Your code</p><div class="codebig" id="showcode">${esc(who.code)}</div><button type="button" class="btn copybtn" id="copycode">Copy code</button>${name}<p class="syncnote">${esc(syncStatusText())}</p><p class="lead">Type this code on another device to load the same progress. Anyone who has the code can open it.</p><label class="fieldlbl" for="dname">Display name (optional)</label><input class="field" id="dname" name="displayName" maxlength="40" value="${esc(who.displayName||'')}" autocomplete="nickname"><button type="button" class="card" id="savename"><b>Save display name</b><small>Shown on this device. The code stays the same.</small></button><button type="button" class="card" id="syncnow"><b>Sync now</b><small>Download, merge, and upload progress.</small></button><button type="button" class="card" id="othercode"><b>Use a different code</b><small>Load another person's saved progress onto this device.</small></button><button type="button" class="link" id="dropcode">Keep progress on this device only</button>`,
     dock:null
   });
@@ -2535,14 +2554,13 @@ function codePage(){
     const result=await syncProgress({reason:'manual'});
     codePage();
     toast(result.ok?'Progress synced.':syncStatusText());
-    if(result.ok)home();
   };
   document.getElementById('othercode').onclick=()=>enterCodePage();
   document.getElementById('dropcode').onclick=()=>{
     setCurrentCode(null);
     lastSyncNote='';
     clearSyncPending();
-    home();
+    settingsPage();
   };
   const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
 }
@@ -2560,8 +2578,7 @@ function startApp(){
     window.visualViewport.addEventListener('resize',syncViewport);
     window.visualViewport.addEventListener('scroll',syncViewport);
   }
-  if(needsCodeWelcome())codeWelcomePage();
-  else render();
+  render();
 }
 Promise.all([loadHarderQuestions(),loadSkillMap(),loadLearnContent()]).then(startApp);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.protocol==='http:')){
