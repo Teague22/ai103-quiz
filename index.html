@@ -302,6 +302,8 @@ details.fold summary .mut{color:var(--mut);font-weight:550;font-size:13px;text-a
 .tl-ends b{display:block;font-size:14.5px}
 .tl-ends small{display:block;color:var(--mut);margin-top:2px}
 .needrow{margin:0 0 10px}
+.needrow .dh{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.needrow .dh span:last-child{color:var(--mut);font-variant-numeric:tabular-nums}
 </style></head><body>
 <div id="fx" aria-hidden="true"></div>
 <div id="live" class="sr" aria-live="polite"></div>
@@ -1524,7 +1526,7 @@ function scoreScaleHTML(f){
       <em class="scale-goal" style="left:${scalePct(READY_TARGET)}%"></em>
       <b class="scale-score" style="left:${mid}%"></b>
     </div>
-    <div class="scale-labs"><span>1</span><span>700 pass</span><span>750 target</span><span>1000</span></div>
+    <div class="scale-labs"><span>1</span><span>1000</span></div>
     <div class="legend"><span><i class="gold"></i>Estimate ${f.score}</span><span><i class="band"></i>Range ${f.low}–${f.high}</span><span><i class="ok"></i>Pass ${PASS_SCORE}</span><span><i class="acc"></i>Target ${READY_TARGET}</span></div>
   </div>`;
 }
