@@ -196,6 +196,15 @@ details.fold summary{
 }
 details.fold summary::-webkit-details-marker{display:none}
 details.fold summary .mut{color:var(--mut);font-weight:550;font-size:13px;text-align:right}
+details.fold summary .foldmeta{display:flex;align-items:center;gap:8px;margin-left:auto}
+details.fold summary .foldstate{
+  flex:none;min-width:62px;text-align:center;font-size:12.5px;font-weight:750;
+  color:var(--acc);border:1.5px solid var(--line);border-radius:999px;padding:4px 8px
+}
+details.fold[open] summary .foldstate{color:var(--txt);border-color:var(--acc)}
+details.fold summary .chev{flex:none;color:var(--acc);font-size:18px;line-height:1}
+details.fold[open] summary .chev{transform:rotate(180deg)}
+.skillsum{margin:0 0 10px}
 .rules{color:var(--mut);font-size:13.5px;margin:4px 0 12px}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
 .badge{font-size:13px;line-height:1.3;padding:6px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);background:#171a21}
@@ -1556,6 +1565,45 @@ function forecastNeedHTML(f){
     +needMeterHTML('Learn checks',f.checks.answered,FORECAST_MIN_CHECKS)
     +needMeterHTML('Study days',f.dates.length,FORECAST_MIN_DAYS);
 }
+function foldHTML(id,title,hint,inner){
+  return `<details class="fold" id="${id}"><summary><span>${esc(title)}</span><span class="foldmeta"><span class="mut">${esc(hint||'')}</span><span class="foldstate">Closed</span><span class="chev" aria-hidden="true">▾</span></span></summary>${inner}</details>`;
+}
+function bindProgressFolds(){
+  app.querySelectorAll('details.fold').forEach(fold=>{
+    const state=fold.querySelector('.foldstate');
+    const sync=()=>{
+      if(state)state.textContent=fold.open?'Open':'Closed';
+      fold.querySelector('summary')&&fold.querySelector('summary').setAttribute('aria-expanded',fold.open?'true':'false');
+    };
+    fold.addEventListener('toggle',sync);
+    sync();
+  });
+}
+function skillAreaDetailsHTML(p,st){
+  let html='';
+  for(const d of Object.keys(DOMAINS)){
+    const ds=p.domains[d],s=st[d];
+    if(!ds||!ds.n){
+      html+=`<div class="domline"><div class="dh"><span>${esc(DOMAINS[d])}</span><span>${s.answered}/${s.total} · not enough data</span></div></div>`;
+    }else{
+      html+=`<div class="domline"><div class="dh"><span>${esc(DOMAINS[d])}</span><span>${esc(strengthLabel(ds.weakness))} · ${ds.strength}%</span></div><div class="mini" role="progressbar" aria-valuenow="${ds.strength}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(DOMAINS[d])} strength"><i class="${strengthClass(ds.weakness)}" style="width:${ds.strength}%"></i></div><small class="how">${s.answered}/${s.total} quiz · ${s.weak} weak · ${ds.n} results</small></div>`;
+    }
+  }
+  return html;
+}
+function skillSummaryHTML(p,st){
+  let sum=0,weight=0,covered=0;
+  for(const d of Object.keys(DOMAINS)){
+    const ds=p.domains[d];
+    if(ds&&ds.n){sum+=(ds.strength||0)*WEIGHT[d];weight+=WEIGHT[d];covered++}
+  }
+  if(!weight){
+    return `<div class="skillsum"><div class="domline"><div class="dh"><span>All skill areas</span><span>Not enough data</span></div></div></div>`;
+  }
+  const strength=Math.round(sum/weight);
+  const weakness=1-strength/100;
+  return `<div class="skillsum"><div class="domline"><div class="dh"><span>All skill areas</span><span>${esc(strengthLabel(weakness))} · ${strength}%</span></div><div class="mini" role="progressbar" aria-valuenow="${strength}" aria-valuemin="0" aria-valuemax="100" aria-label="All skill areas strength"><i class="${strengthClass(weakness)}" style="width:${strength}%"></i></div><small class="how">${covered}/5 areas with results · ${st.all.answered}/${st.all.total} quiz · ${st.all.weak} weak</small></div></div>`;
+}
 function progressHint(){
   const f=examForecast();
   if(!f.enough)return f.answered||f.checks.answered?'Overall and skill-area progress. Need more results before an exam estimate.':'See overall progress, an exam score estimate, and a suggested target date.';
@@ -1615,28 +1663,21 @@ function progressPage(){
     const st=f.stats,p=f.profile;
     const who=currentCode();
     let body=`<p class="lead">Saved progress on this device${who?` · code ${esc(who.code)}`:''}.</p>`;
-    body+=`<div class="statgrid"><div><b>${st.all.answered}/${st.all.total}</b><span>Quiz questions answered</span></div><div><b>${st.all.pctCorrect==null?'–':st.all.pctCorrect+'%'}</b><span>Last-answer accuracy</span></div><div><b>${f.weak}</b><span>Weak spots</span></div><div><b>${f.checks.answered}/${f.checks.total||'–'}</b><span>Learn checks done</span></div><div><b>${f.streak}</b><span>Current streak · best ${f.longestStreak}</span></div><div><b>${f.dates.length}</b><span>Study days recorded</span></div></div>`;
+    body+=`<p class="lead">${st.all.answered}/${st.all.total} quiz · ${st.all.pctCorrect==null?'–':st.all.pctCorrect+'%'} last answers · ${f.weak} weak · streak ${f.streak}</p>`;
+    body+=foldHTML('statfold','Progress numbers',`${st.all.answered} answered · ${f.checks.answered} checks`,`<div class="statgrid"><div><b>${st.all.answered}/${st.all.total}</b><span>Quiz questions answered</span></div><div><b>${st.all.pctCorrect==null?'–':st.all.pctCorrect+'%'}</b><span>Last-answer accuracy</span></div><div><b>${f.weak}</b><span>Weak spots</span></div><div><b>${f.checks.answered}/${f.checks.total||'–'}</b><span>Learn checks done</span></div><div><b>${f.streak}</b><span>Current streak · best ${f.longestStreak}</span></div><div><b>${f.dates.length}</b><span>Study days recorded</span></div></div>`);
     body+='<h3>Skill areas</h3>';
-    for(const d of Object.keys(DOMAINS)){
-      const ds=p.domains[d],s=st[d];
-      if(!ds||!ds.n){
-        body+=`<div class="domline"><div class="dh"><span>${esc(DOMAINS[d])}</span><span>${s.answered}/${s.total} · not enough data</span></div></div>`;
-      }else{
-        body+=`<div class="domline"><div class="dh"><span>${esc(DOMAINS[d])}</span><span>${esc(strengthLabel(ds.weakness))} · ${ds.strength}%</span></div><div class="mini" role="progressbar" aria-valuenow="${ds.strength}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(DOMAINS[d])} strength"><i class="${strengthClass(ds.weakness)}" style="width:${ds.strength}%"></i></div><small class="how">${s.answered}/${s.total} quiz · ${s.weak} weak · ${ds.n} results</small></div>`;
-      }
-    }
+    body+=skillSummaryHTML(p,st);
+    body+=foldHTML('skillfold','Per-domain scores','5 skill areas',skillAreaDetailsHTML(p,st));
     body+='<h3>Predicted exam score</h3>';
     if(!f.enough){
       body+=`<div class="note">Not enough data yet to predict an exam score.</div>`;
-      body+=forecastNeedHTML(f);
+      body+=foldHTML('needfold','What is still needed','Minimum practice',forecastNeedHTML(f));
     }else{
       const tone=f.score>=PASS_SCORE?'pass':(f.score>=640?'near':'low');
       const vs=f.score>=PASS_SCORE?`${f.score-PASS_SCORE} above ${PASS_SCORE}`:`${PASS_SCORE-f.score} below ${PASS_SCORE}`;
       body+=`<div class="scorehero"><div class="big ${tone}">${f.score}</div><p class="sub">Range ${f.low}–${f.high} · ${esc(vs)}</p></div>`;
       body+=scoreScaleHTML(f);
-      body+='<h3>What the estimate uses</h3>';
-      body+=estimateBarsHTML(f);
-      body+=`<p class="how">Practice estimate on the 1–1000 scale. Pass is ${PASS_SCORE}.</p>`;
+      body+=foldHTML('estimatefold','What the estimate uses',`Readiness ${f.readiness}%`,estimateBarsHTML(f)+`<p class="how">Practice estimate on the 1–1000 scale. Pass is ${PASS_SCORE}.</p>`);
     }
     body+='<h3>Suggested target date</h3>';
     if(!f.enough){
@@ -1645,9 +1686,10 @@ function progressPage(){
       body+=`<div class="scorehero"><div class="datebig">${esc(f.dateLabel)}</div><p class="sub">About ${f.days} day${f.days===1?'':'s'} from today</p></div>`;
       body+=dateTimelineHTML(f);
     }
-    body+=`<details class="fold" id="howfold"><summary>How this is worked out <span class="mut">Score, date, and minimum data</span></summary><p class="how"><b>Predicted score.</b> Skill-area strength, last-answer quality, Learn checks, and coverage are mixed into a readiness percent. Weak spots pull it down. A 3-day streak nudges it up; a broken streak nudges it down. About 78% readiness maps near 700. A perfect practice record maps to 920.</p><p class="how"><b>Suggested date.</b> The date uses the gap to ${READY_TARGET}, weak spots, skill-area gaps, Learn checks, and study pace. Below ${PASS_SCORE} it is at least 14 days out; below ${READY_TARGET}, at least 10. It stays between 5 and 90 days.</p><p class="how"><b>When a score or date is shown.</b> ${FORECAST_MIN_QUESTIONS} quiz questions, ${FORECAST_MIN_DOMAINS} skill areas, ${FORECAST_MIN_CHECKS} Learn checks, and ${FORECAST_MIN_DAYS} study days.</p></details>`;
+    body+=foldHTML('howfold','How this is worked out','Score, date, and minimum data',`<p class="how"><b>Predicted score.</b> Skill-area strength, last-answer quality, Learn checks, and coverage are mixed into a readiness percent. Weak spots pull it down. A 3-day streak nudges it up; a broken streak nudges it down. About 78% readiness maps near 700. A perfect practice record maps to 920.</p><p class="how"><b>Suggested date.</b> The date uses the gap to ${READY_TARGET}, weak spots, skill-area gaps, Learn checks, and study pace. Below ${PASS_SCORE} it is at least 14 days out; below ${READY_TARGET}, at least 10. It stays between 5 and 90 days.</p><p class="how"><b>When a score or date is shown.</b> ${FORECAST_MIN_QUESTIONS} quiz questions, ${FORECAST_MIN_DOMAINS} skill areas, ${FORECAST_MIN_CHECKS} Learn checks, and ${FORECAST_MIN_DAYS} study days.</p>`);
     shell({top:'<button type="button" class="textbtn" id="home">Home</button><span class="grow">Progress</span>',body,dock:null});
     document.getElementById('home').onclick=home;
+    bindProgressFolds();
     const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
   });
 }
