@@ -196,6 +196,15 @@ details.fold summary{
 }
 details.fold summary::-webkit-details-marker{display:none}
 details.fold summary .mut{color:var(--mut);font-weight:550;font-size:13px;text-align:right}
+details.fold summary .foldmeta{display:flex;align-items:center;gap:8px;margin-left:auto}
+details.fold summary .foldstate{
+  flex:none;min-width:62px;text-align:center;font-size:12.5px;font-weight:750;
+  color:var(--acc);border:1.5px solid var(--line);border-radius:999px;padding:4px 8px
+}
+details.fold[open] summary .foldstate{color:var(--txt);border-color:var(--acc)}
+details.fold summary .chev{flex:none;color:var(--acc);font-size:18px;line-height:1}
+details.fold[open] summary .chev{transform:rotate(180deg)}
+.skillsum{margin:0 0 10px}
 .rules{color:var(--mut);font-size:13.5px;margin:4px 0 12px}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
 .badge{font-size:13px;line-height:1.3;padding:6px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);background:#171a21}
@@ -264,6 +273,46 @@ details.fold summary .mut{color:var(--mut);font-weight:550;font-size:13px;text-a
 .codecard .card{margin-bottom:8px}
 .copybtn{display:block;width:100%;flex:none;margin:0 0 10px}
 .btn.sec.copybtn{flex:none;width:100%}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.statgrid div{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
+.statgrid b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.statgrid span{display:block;color:var(--mut);font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}
+.scorehero{text-align:center;margin:4px 0 14px}
+.scorehero .big{margin-bottom:6px}
+.scorehero .pass{color:var(--ok)}
+.scorehero .near{color:var(--gold)}
+.scorehero .low{color:var(--bad)}
+.scorehero .datebig{font-size:28px;font-weight:800;text-align:center;margin:6px 0 4px;line-height:1.2;overflow-wrap:anywhere}
+.how{color:var(--mut);font-size:14px;margin:0 0 10px;overflow-wrap:anywhere}
+.how b{color:var(--txt);font-weight:650}
+.scale{margin:4px 0 12px}
+.scale-track{position:relative;height:14px;background:var(--line);border-radius:9px;margin:20px 0 8px}
+.scale-range{position:absolute;top:0;bottom:0;background:rgba(122,162,255,.42);border-radius:9px}
+.scale-score{position:absolute;top:-6px;width:4px;height:26px;margin-left:-2px;background:var(--gold);border-radius:2px}
+.scale-pass,.scale-goal{position:absolute;top:-5px;width:2px;height:24px;margin-left:-1px}
+.scale-pass{background:var(--ok)}
+.scale-goal{background:var(--acc)}
+.scale-labs{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--mut);font-size:12.5px;margin:0 0 10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.legend .gold{background:var(--gold)}
+.legend .ok{background:var(--ok)}
+.legend .acc{background:var(--acc)}
+.legend .band{background:rgba(122,162,255,.7)}
+.comp{margin:0 0 10px}
+.comp .dh{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.comp .dh span:last-child{color:var(--mut);font-variant-numeric:tabular-nums}
+.timeline{margin:6px 0 12px}
+.tl-track{height:8px;background:var(--line);border-radius:9px;margin:8px 0 10px;overflow:hidden}
+.tl-track i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--acc),var(--gold))}
+.tl-ends{display:flex;justify-content:space-between;gap:10px}
+.tl-ends span{min-width:0}
+.tl-ends span:last-child{text-align:right}
+.tl-ends b{display:block;font-size:14.5px}
+.tl-ends small{display:block;color:var(--mut);margin-top:2px}
+.needrow{margin:0 0 10px}
+.needrow .dh{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.needrow .dh span:last-child{color:var(--mut);font-variant-numeric:tabular-nums}
 </style></head><body>
 <div id="fx" aria-hidden="true"></div>
 <div id="live" class="sr" aria-live="polite"></div>
@@ -750,7 +799,7 @@ function home(){
     const answered=S.items.filter(it=>S.a[it.id]&&S.a[it.id].ans!=null).length;
     resume=`<button type="button" class="card resume" id="resume"><b>Resume</b><small>${esc(S.label)} · ${answered}/${S.items.length} answered</small></button><button type="button" class="link" id="discard">Discard unfinished session</button>`;
   }
-  const choices=`${codeHomeCard()}${resume}<div class="lbl"><span>Mixed set length</span></div><div class="seg" role="group" aria-label="Mixed set length">${[10,25,50].map(n=>`<button type="button" data-m="${n}" class="${pick.mixed===n?'sel':''}">${n}</button>`).join('')}</div><button type="button" class="card" id="mixed"><b>Mixed set (${pick.mixed})</b><small>Every domain, weighted like the exam. Misses and shaky answers come back more often.</small></button><button type="button" class="card" id="weak" ${weakIds.length?'':'disabled'}><b>Weak spots (${weakIds.length})</b><small>${weakIds.length?'Wrong last time, or right with confidence 3 or lower.':'Answer a few questions and misses collect here.'}</small></button><button type="button" class="card" id="weakest"><b>Weakest-areas test</b><small>${esc(weakestHint())}</small></button><button type="button" class="card" id="profile"><b>Study profile</b><small>${esc(profileHint())}</small></button><button type="button" class="card" id="domains"><b>By domain</b><small>One topic at a time.</small></button><button type="button" class="card" id="exam"><b>Practice exam (50)</b><small>Domain-weighted · 100 minutes · answers at the end · 70% to pass.</small></button><button type="button" class="card" id="learn"><b>Learn</b><small>${learnHomeHint()}</small></button>`;
+  const choices=`${codeHomeCard()}${resume}<div class="lbl"><span>Mixed set length</span></div><div class="seg" role="group" aria-label="Mixed set length">${[10,25,50].map(n=>`<button type="button" data-m="${n}" class="${pick.mixed===n?'sel':''}">${n}</button>`).join('')}</div><button type="button" class="card" id="mixed"><b>Mixed set (${pick.mixed})</b><small>Every domain, weighted like the exam. Misses and shaky answers come back more often.</small></button><button type="button" class="card" id="weak" ${weakIds.length?'':'disabled'}><b>Weak spots (${weakIds.length})</b><small>${weakIds.length?'Wrong last time, or right with confidence 3 or lower.':'Answer a few questions and misses collect here.'}</small></button><button type="button" class="card" id="weakest"><b>Weakest-areas test</b><small>${esc(weakestHint())}</small></button><button type="button" class="card" id="profile"><b>Study profile</b><small>${esc(profileHint())}</small></button><button type="button" class="card" id="progresspg"><b>Progress</b><small>${esc(progressHint())}</small></button><button type="button" class="card" id="domains"><b>By domain</b><small>One topic at a time.</small></button><button type="button" class="card" id="exam"><b>Practice exam (50)</b><small>Domain-weighted · 100 minutes · answers at the end · 70% to pass.</small></button><button type="button" class="card" id="learn"><b>Learn</b><small>${learnHomeHint()}</small></button>`;
   shell({top:stripHTML(),body:choices+statsFold(st,earned),dock:null});
   const fold=document.getElementById('fold');
   if(fold&&pick.statsOpen)fold.open=true;
@@ -764,6 +813,7 @@ function home(){
   document.getElementById('weak').onclick=()=>{if(weakIds.length)start('weak',weightedSample(weakIds.map(x=>x.id),Math.min(50,weakIds.length)),'Weak spots')};
   document.getElementById('weakest').onclick=startWeakest;
   document.getElementById('profile').onclick=studyProfilePage;
+  document.getElementById('progresspg').onclick=progressPage;
   document.getElementById('domains').onclick=domains;
   document.getElementById('exam').onclick=()=>{if(confirm('Start a 50-question practice exam? You get 100 minutes and see answers only at the end.'))start('exam',examPick(),'Practice exam')};
   const learnBtn=document.getElementById('learn');if(learnBtn)learnBtn.onclick=learnHome;
@@ -1320,6 +1370,245 @@ function profileHint(){
   const top=p.skills[0];
   return top?`Weakest: ${top.skill}`:'Quiz answers, confidence, and Learn checks.';
 }
+const PASS_SCORE=700;
+const SCORE_MIN=1;
+const SCORE_MAX=1000;
+const FORECAST_MIN_QUESTIONS=25;
+const FORECAST_MIN_DOMAINS=4;
+const FORECAST_DOMAIN_QUESTIONS=3;
+const FORECAST_MIN_CHECKS=10;
+const FORECAST_MIN_DAYS=2;
+const READY_TARGET=750;
+function formatDay(key){
+  const p=String(key||'').split('-').map(Number);
+  if(p.length<3||!p[0])return key||'';
+  const d=new Date(p[0],p[1]-1,p[2]);
+  if(isNaN(d.getTime()))return key;
+  return d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+}
+function learnCheckTotals(){
+  let answered=0,right=0,total=0,pages=0;
+  allLearnPages().forEach(({page})=>{
+    const sc=checkScore(page);
+    answered+=sc.answered;right+=sc.right;total+=sc.total;
+    if(sc.answered)pages++;
+  });
+  return{answered,right,total,pages};
+}
+function studyDateKeys(){
+  const keys=new Set();
+  for(const id in DB.history){
+    const h=DB.history[id];
+    if(!h||!h.attempts)continue;
+    if(Array.isArray(h.log)&&h.log.length){
+      h.log.forEach(e=>{const k=dateKeyFromISO(e&&e.at);if(k)keys.add(k)});
+    }else if(h.lastAt){
+      const k=dateKeyFromISO(h.lastAt);if(k)keys.add(k);
+    }
+  }
+  const learn=learnState();
+  Object.keys(learn.pages||{}).forEach(id=>{
+    const p=learn.pages[id];
+    if(!p||typeof p!=='object')return;
+    if(p.readAt){const k=dateKeyFromISO(p.readAt);if(k)keys.add(k)}
+    const answers=p.answers&&typeof p.answers==='object'?p.answers:{};
+    Object.keys(answers).forEach(qi=>{
+      const a=answers[qi];
+      if(a&&a.at){const k=dateKeyFromISO(a.at);if(k)keys.add(k)}
+    });
+  });
+  if(DB.game&&DB.game.lastStudyDate)keys.add(DB.game.lastStudyDate);
+  return[...keys].filter(Boolean).sort();
+}
+function lastAnswerQuality(h){
+  if(!h||!h.attempts)return null;
+  if(!h.lastRight)return 0;
+  const c=h.lastConf;
+  if(c==null||c==='')return 0.72;
+  const n=Number(c);
+  if(n>=5)return 1;
+  if(n>=4)return 0.9;
+  if(n===3)return 0.7;
+  if(n===2)return 0.52;
+  return 0.4;
+}
+function scaledFromReadiness(readiness){
+  const r=Math.max(0,Math.min(100,Number(readiness)||0));
+  // 78% practice readiness maps near the 700 pass mark. A perfect practice
+  // record maps to 920 because Microsoft scores are scaled, not a percent.
+  const score=r<=78?Math.round(180+r*(520/78)):Math.round(700+(r-78)*(220/22));
+  return Math.max(SCORE_MIN,Math.min(920,score));
+}
+function examForecast(){
+  const profile=studyProfile();
+  const st=domainStats();
+  const weakIds=Q.filter(x=>isWeak(DB.history[x.id]));
+  const checks=learnCheckTotals();
+  const dates=studyDateKeys();
+  const answered=st.all.answered;
+  const domainsCovered=Object.keys(DOMAINS).filter(d=>st[d].answered>=FORECAST_DOMAIN_QUESTIONS).length;
+  const missing=[];
+  if(answered<FORECAST_MIN_QUESTIONS)missing.push(`Answer at least ${FORECAST_MIN_QUESTIONS} quiz questions (${answered} so far).`);
+  if(domainsCovered<FORECAST_MIN_DOMAINS)missing.push(`Practice at least ${FORECAST_MIN_DOMAINS} of the 5 skill areas, with ${FORECAST_DOMAIN_QUESTIONS} questions in each (${domainsCovered} so far).`);
+  if(checks.answered<FORECAST_MIN_CHECKS)missing.push(`Complete at least ${FORECAST_MIN_CHECKS} Learn knowledge checks (${checks.answered} so far).`);
+  if(dates.length<FORECAST_MIN_DAYS)missing.push(`Study on at least ${FORECAST_MIN_DAYS} different days (${dates.length} so far).`);
+  const enough=missing.length===0;
+
+  let weightSum=0,weightUsed=0;
+  for(const d in DOMAINS){
+    const ds=profile.domains[d];
+    if(ds&&ds.n){weightSum+=(ds.strength||0)*WEIGHT[d];weightUsed+=WEIGHT[d]}
+  }
+  const weightTotal=Object.keys(WEIGHT).reduce((a,d)=>a+WEIGHT[d],0);
+  const domainStrength=weightUsed?weightSum/weightUsed:0;
+  const weightCover=weightTotal?weightUsed/weightTotal:0;
+  const domainComponent=domainStrength*(0.55+0.45*weightCover);
+
+  let qSum=0,qN=0;
+  Q.forEach(x=>{
+    const q=lastAnswerQuality(DB.history[x.id]);
+    if(q!=null){qSum+=q;qN++}
+  });
+  const quizComponent=qN?100*qSum/qN:0;
+  const learnComponent=checks.answered?100*checks.right/checks.answered:0;
+  const sampleCover=Math.min(1,answered/80);
+  const domainCover=domainsCovered/5;
+  const learnCover=Math.min(1,checks.answered/30);
+  const coverage=100*(0.5*sampleCover+0.3*domainCover+0.2*learnCover);
+
+  let readiness=0.5*domainComponent+0.2*quizComponent+0.15*learnComponent+0.15*coverage;
+  const weakRatio=answered?weakIds.length/answered:0;
+  readiness-=Math.min(10,weakRatio*18);
+  const streak=currentStreak();
+  if(streak>=7)readiness+=4;
+  else if(streak>=3)readiness+=2;
+  else if(!streak&&dates.length)readiness-=3;
+  readiness=Math.max(0,Math.min(100,readiness));
+
+  const score=scaledFromReadiness(readiness);
+  const spread=enough?Math.max(25,Math.round(90-coverage*0.55)):null;
+  const low=enough?Math.max(SCORE_MIN,score-spread):null;
+  const high=enough?Math.min(SCORE_MAX,score+spread):null;
+
+  const pace=dates.length?answered/dates.length:8;
+  const daily=Math.max(6,Math.min(25,pace));
+  let days=7;
+  if(!(score>=READY_TARGET&&weakIds.length<=8&&domainsCovered===5&&checks.answered>=20)){
+    const weakWork=weakIds.length*1.2;
+    let domainWork=(5-domainsCovered)*8;
+    Object.keys(DOMAINS).forEach(d=>{
+      const ds=profile.domains[d];
+      if(ds&&ds.n&&ds.strength<70)domainWork+=6;
+    });
+    const gapWork=Math.max(0,READY_TARGET-score)*0.12;
+    const learnWork=Math.max(0,20-checks.answered)*0.4;
+    days=Math.ceil((weakWork+domainWork+gapWork+learnWork)/(daily/8));
+    days=Math.max(5,Math.min(90,days));
+  }
+  if(!streak)days+=3;
+  if(score<PASS_SCORE)days=Math.max(days,14);
+  else if(score<READY_TARGET)days=Math.max(days,10);
+  days=Math.max(5,Math.min(90,days));
+  const dateKey=addDaysKey(todayKey(),days);
+
+  return{
+    enough,missing,answered,domainsCovered,checks,dates,weak:weakIds.length,
+    streak,longestStreak:Math.max(DB.game.longestStreak||0,streak),
+    readiness:Math.round(readiness),score,low,high,spread,
+    days,dateKey,dateLabel:formatDay(dateKey),
+    domainComponent:Math.round(domainComponent),quizComponent:Math.round(quizComponent),
+    learnComponent:Math.round(learnComponent),coverage:Math.round(coverage),
+    pass:PASS_SCORE,target:READY_TARGET,profile,stats:st
+  };
+}
+function scalePct(score){
+  const n=Math.max(SCORE_MIN,Math.min(SCORE_MAX,Number(score)||SCORE_MIN));
+  return ((n-SCORE_MIN)/(SCORE_MAX-SCORE_MIN))*100;
+}
+function scoreScaleHTML(f){
+  const left=scalePct(f.low),right=scalePct(f.high),mid=scalePct(f.score);
+  const width=Math.max(1.5,right-left);
+  return `<div class="scale" role="img" aria-label="Predicted score ${f.score}, range ${f.low} to ${f.high}, pass mark ${PASS_SCORE}, target ${READY_TARGET}">
+    <div class="scale-track">
+      <i class="scale-range" style="left:${left}%;width:${width}%"></i>
+      <em class="scale-pass" style="left:${scalePct(PASS_SCORE)}%"></em>
+      <em class="scale-goal" style="left:${scalePct(READY_TARGET)}%"></em>
+      <b class="scale-score" style="left:${mid}%"></b>
+    </div>
+    <div class="scale-labs"><span>1</span><span>1000</span></div>
+    <div class="legend"><span><i class="gold"></i>Estimate ${f.score}</span><span><i class="band"></i>Range ${f.low}–${f.high}</span><span><i class="ok"></i>Pass ${PASS_SCORE}</span><span><i class="acc"></i>Target ${READY_TARGET}</span></div>
+  </div>`;
+}
+function estimateBarsHTML(f){
+  const rows=[
+    ['Skill-area strength',f.domainComponent],
+    ['Last-answer quality',f.quizComponent],
+    ['Learn checks',f.learnComponent],
+    ['Coverage',f.coverage],
+    ['Combined readiness',f.readiness]
+  ];
+  return rows.map(([label,val])=>`<div class="comp"><div class="dh"><span>${esc(label)}</span><span>${val}%</span></div><div class="mini" role="progressbar" aria-valuenow="${val}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(label)}"><i style="width:${Math.max(0,Math.min(100,val))}%"></i></div></div>`).join('');
+}
+function dateTimelineHTML(f){
+  return `<div class="timeline" role="img" aria-label="Suggested target date ${esc(f.dateLabel)}, about ${f.days} days from today">
+    <div class="tl-track"><i></i></div>
+    <div class="tl-ends"><span><b>Today</b><small>${esc(formatDay(todayKey()))}</small></span><span><b>${f.days} days</b><small>Study window</small></span><span><b>Target</b><small>${esc(f.dateLabel)}</small></span></div>
+  </div>`;
+}
+function needMeterHTML(label,have,need){
+  const pct=need?Math.max(0,Math.min(100,Math.round(100*have/need))):0;
+  return `<div class="needrow"><div class="dh"><span>${esc(label)}</span><span>${have}/${need}</span></div><div class="mini" role="progressbar" aria-valuenow="${have}" aria-valuemin="0" aria-valuemax="${need}" aria-label="${esc(label)}"><i style="width:${pct}%"></i></div></div>`;
+}
+function forecastNeedHTML(f){
+  return needMeterHTML('Quiz questions',f.answered,FORECAST_MIN_QUESTIONS)
+    +needMeterHTML('Skill areas practiced',f.domainsCovered,FORECAST_MIN_DOMAINS)
+    +needMeterHTML('Learn checks',f.checks.answered,FORECAST_MIN_CHECKS)
+    +needMeterHTML('Study days',f.dates.length,FORECAST_MIN_DAYS);
+}
+function foldHTML(id,title,hint,inner){
+  return `<details class="fold" id="${id}"><summary><span>${esc(title)}</span><span class="foldmeta"><span class="mut">${esc(hint||'')}</span><span class="foldstate">Closed</span><span class="chev" aria-hidden="true">▾</span></span></summary>${inner}</details>`;
+}
+function bindProgressFolds(){
+  app.querySelectorAll('details.fold').forEach(fold=>{
+    const state=fold.querySelector('.foldstate');
+    const sync=()=>{
+      if(state)state.textContent=fold.open?'Open':'Closed';
+      fold.querySelector('summary')&&fold.querySelector('summary').setAttribute('aria-expanded',fold.open?'true':'false');
+    };
+    fold.addEventListener('toggle',sync);
+    sync();
+  });
+}
+function skillAreaDetailsHTML(p,st){
+  let html='';
+  for(const d of Object.keys(DOMAINS)){
+    const ds=p.domains[d],s=st[d];
+    if(!ds||!ds.n){
+      html+=`<div class="domline"><div class="dh"><span>${esc(DOMAINS[d])}</span><span>${s.answered}/${s.total} · not enough data</span></div></div>`;
+    }else{
+      html+=`<div class="domline"><div class="dh"><span>${esc(DOMAINS[d])}</span><span>${esc(strengthLabel(ds.weakness))} · ${ds.strength}%</span></div><div class="mini" role="progressbar" aria-valuenow="${ds.strength}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(DOMAINS[d])} strength"><i class="${strengthClass(ds.weakness)}" style="width:${ds.strength}%"></i></div><small class="how">${s.answered}/${s.total} quiz · ${s.weak} weak · ${ds.n} results</small></div>`;
+    }
+  }
+  return html;
+}
+function skillSummaryHTML(p,st){
+  let sum=0,weight=0,covered=0;
+  for(const d of Object.keys(DOMAINS)){
+    const ds=p.domains[d];
+    if(ds&&ds.n){sum+=(ds.strength||0)*WEIGHT[d];weight+=WEIGHT[d];covered++}
+  }
+  if(!weight){
+    return `<div class="skillsum"><div class="domline"><div class="dh"><span>All skill areas</span><span>Not enough data</span></div></div></div>`;
+  }
+  const strength=Math.round(sum/weight);
+  const weakness=1-strength/100;
+  return `<div class="skillsum"><div class="domline"><div class="dh"><span>All skill areas</span><span>${esc(strengthLabel(weakness))} · ${strength}%</span></div><div class="mini" role="progressbar" aria-valuenow="${strength}" aria-valuemin="0" aria-valuemax="100" aria-label="All skill areas strength"><i class="${strengthClass(weakness)}" style="width:${strength}%"></i></div><small class="how">${covered}/5 areas with results · ${st.all.answered}/${st.all.total} quiz · ${st.all.weak} weak</small></div></div>`;
+}
+function progressHint(){
+  const f=examForecast();
+  if(!f.enough)return f.answered||f.checks.answered?'Overall and skill-area progress. Need more results before an exam estimate.':'See overall progress, an exam score estimate, and a suggested target date.';
+  return `Estimated ${f.score} · suggested date ${f.dateLabel}`;
+}
 function weakestHint(){
   const p=studyProfile();
   if(p.enough)return 'Ten questions from your weakest skills, with suggested reading at the end.';
@@ -1361,6 +1650,46 @@ function studyProfilePage(){
     shell({top:'<button type="button" class="textbtn" id="home">Home</button><span class="grow">Study profile</span>',body,dock:null});
     document.getElementById('home').onclick=home;
     bindReading(rec,studyProfilePage);
+    const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
+  });
+}
+function progressPage(){
+  stopTimer();clearFx();
+  shell({top:'<button type="button" class="textbtn" id="home">Home</button><span class="grow">Progress</span>',body:'<p class="lead">Loading progress…</p>',dock:null});
+  document.getElementById('home').onclick=home;
+  Promise.all([loadSkillMap(),loadLearnContent()]).then(()=>{
+    if(!document.getElementById('home'))return;
+    const f=examForecast();
+    const st=f.stats,p=f.profile;
+    const who=currentCode();
+    let body=`<p class="lead">Saved progress on this device${who?` · code ${esc(who.code)}`:''}.</p>`;
+    body+=`<p class="lead">${st.all.answered}/${st.all.total} quiz · ${st.all.pctCorrect==null?'–':st.all.pctCorrect+'%'} last answers · ${f.weak} weak · streak ${f.streak}</p>`;
+    body+=foldHTML('statfold','Progress numbers',`${st.all.answered} answered · ${f.checks.answered} checks`,`<div class="statgrid"><div><b>${st.all.answered}/${st.all.total}</b><span>Quiz questions answered</span></div><div><b>${st.all.pctCorrect==null?'–':st.all.pctCorrect+'%'}</b><span>Last-answer accuracy</span></div><div><b>${f.weak}</b><span>Weak spots</span></div><div><b>${f.checks.answered}/${f.checks.total||'–'}</b><span>Learn checks done</span></div><div><b>${f.streak}</b><span>Current streak · best ${f.longestStreak}</span></div><div><b>${f.dates.length}</b><span>Study days recorded</span></div></div>`);
+    body+='<h3>Skill areas</h3>';
+    body+=skillSummaryHTML(p,st);
+    body+=foldHTML('skillfold','Per-domain scores','5 skill areas',skillAreaDetailsHTML(p,st));
+    body+='<h3>Predicted exam score</h3>';
+    if(!f.enough){
+      body+=`<div class="note">Not enough data yet to predict an exam score.</div>`;
+      body+=foldHTML('needfold','What is still needed','Minimum practice',forecastNeedHTML(f));
+    }else{
+      const tone=f.score>=PASS_SCORE?'pass':(f.score>=640?'near':'low');
+      const vs=f.score>=PASS_SCORE?`${f.score-PASS_SCORE} above ${PASS_SCORE}`:`${PASS_SCORE-f.score} below ${PASS_SCORE}`;
+      body+=`<div class="scorehero"><div class="big ${tone}">${f.score}</div><p class="sub">Range ${f.low}–${f.high} · ${esc(vs)}</p></div>`;
+      body+=scoreScaleHTML(f);
+      body+=foldHTML('estimatefold','What the estimate uses',`Readiness ${f.readiness}%`,estimateBarsHTML(f)+`<p class="how">Practice estimate on the 1–1000 scale. Pass is ${PASS_SCORE}.</p>`);
+    }
+    body+='<h3>Suggested target date</h3>';
+    if(!f.enough){
+      body+=`<div class="note">Not enough data yet to suggest a target exam date.</div>`;
+    }else{
+      body+=`<div class="scorehero"><div class="datebig">${esc(f.dateLabel)}</div><p class="sub">About ${f.days} day${f.days===1?'':'s'} from today</p></div>`;
+      body+=dateTimelineHTML(f);
+    }
+    body+=foldHTML('howfold','How this is worked out','Score, date, and minimum data',`<p class="how"><b>Predicted score.</b> Skill-area strength, last-answer quality, Learn checks, and coverage are mixed into a readiness percent. Weak spots pull it down. A 3-day streak nudges it up; a broken streak nudges it down. About 78% readiness maps near 700. A perfect practice record maps to 920.</p><p class="how"><b>Suggested date.</b> The date uses the gap to ${READY_TARGET}, weak spots, skill-area gaps, Learn checks, and study pace. Below ${PASS_SCORE} it is at least 14 days out; below ${READY_TARGET}, at least 10. It stays between 5 and 90 days.</p><p class="how"><b>When a score or date is shown.</b> ${FORECAST_MIN_QUESTIONS} quiz questions, ${FORECAST_MIN_DOMAINS} skill areas, ${FORECAST_MIN_CHECKS} Learn checks, and ${FORECAST_MIN_DAYS} study days.</p>`);
+    shell({top:'<button type="button" class="textbtn" id="home">Home</button><span class="grow">Progress</span>',body,dock:null});
+    document.getElementById('home').onclick=home;
+    bindProgressFolds();
     const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
   });
 }
@@ -2198,7 +2527,7 @@ function startApp(){
   boot();
   bindCodeSync();
   if(location.hash==='#test'){
-    window.__quiz={DB,Q,BYID,pickWeighted,qWeight,fullExport,domainStats,levelProgress,isWeak,start,examPick,weightedPick,burst,gameExport,isHardId,studyProfile,suggestedReading,startWeakest,loadSkillMap,loadLearnContent,mergeBank,mergeLearn,recalcGame,currentCode,createProgressCode,enterProgressCode,syncProgress,generateProgressCode,applyMergedProgress};
+    window.__quiz={DB,Q,BYID,pickWeighted,qWeight,fullExport,domainStats,levelProgress,isWeak,start,examPick,weightedPick,burst,gameExport,isHardId,studyProfile,suggestedReading,startWeakest,loadSkillMap,loadLearnContent,mergeBank,mergeLearn,recalcGame,currentCode,createProgressCode,enterProgressCode,syncProgress,generateProgressCode,applyMergedProgress,examForecast,progressPage};
   }
   syncViewport();
   window.addEventListener('resize',syncViewport);
