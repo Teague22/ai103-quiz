@@ -273,6 +273,7 @@ details.fold summary .mut{color:var(--mut);font-weight:550;font-size:13px;text-a
 .scorehero .pass{color:var(--ok)}
 .scorehero .near{color:var(--gold)}
 .scorehero .low{color:var(--bad)}
+.scorehero .datebig{font-size:28px;font-weight:800;text-align:center;margin:6px 0 4px;line-height:1.2;overflow-wrap:anywhere}
 .how{color:var(--mut);font-size:14px;margin:0 0 10px;overflow-wrap:anywhere}
 .how b{color:var(--txt);font-weight:650}
 </style></head><body>
@@ -1468,6 +1469,8 @@ function examForecast(){
     days=Math.max(5,Math.min(90,days));
   }
   if(!streak)days+=3;
+  if(score<PASS_SCORE)days=Math.max(days,14);
+  else if(score<READY_TARGET)days=Math.max(days,10);
   days=Math.max(5,Math.min(90,days));
   const dateKey=addDaysKey(todayKey(),days);
 
@@ -1563,14 +1566,14 @@ function progressPage(){
     if(!f.enough){
       body+=`<div class="note">Not enough data yet to suggest a target exam date. Keep answering quiz questions across skill areas, finish Learn knowledge checks, and study on more than one day.</div>`;
     }else{
-      body+=`<div class="scorehero"><div class="big">${esc(f.dateLabel)}</div><p class="sub">About ${f.days} day${f.days===1?'':'s'} from today</p></div>`;
+      body+=`<div class="scorehero"><div class="datebig">${esc(f.dateLabel)}</div><p class="sub">About ${f.days} day${f.days===1?'':'s'} from today</p></div>`;
       if(f.score>=READY_TARGET)body+=`<p class="how">The estimate is already at or above ${READY_TARGET}, so the date is a short review window rather than a long catch-up plan.</p>`;
       else if(f.score>=PASS_SCORE)body+=`<p class="how">The estimate is around the pass mark. The date aims for a safer ${READY_TARGET} so a harder exam form is less likely to drop you under ${PASS_SCORE}.</p>`;
       else body+=`<p class="how">The date aims for about ${READY_TARGET}, a buffer above the ${PASS_SCORE} pass mark, using your current weak spots, skill-area gaps, and study pace.</p>`;
     }
     body+='<h3>How this is worked out</h3>';
-    body+=`<p class="how"><b>Predicted score.</b> Skill-area strength comes from quiz answers, confidence ratings, and mapped Learn checks, weighted like the practice exam. That is mixed with last-answer quality, Learn check accuracy, and how much of the bank and checks you have covered. Weak spots pull the estimate down. A streak of 3 or more days nudges it up; a broken streak nudges it down. Practice readiness is then mapped onto 1–1000. About 78% readiness sits near 700, because Microsoft’s score is scaled and is not the same as a practice percent. A perfect practice record is capped at 920.</p>`;
-    body+=`<p class="how"><b>Suggested date.</b> The date uses the same stored progress. It looks at the gap to ${READY_TARGET}, remaining weak spots, skill areas that are still thin or below 70% strength, unfinished Learn checks, and how many quiz questions you usually cover on a study day. A broken streak adds a few extra days. The date stays between 5 and 90 days from today.</p>`;
+    body+=`<p class="how"><b>Predicted score.</b> Skill-area strength comes from quiz answers, confidence ratings, and mapped Learn checks, weighted like the practice exam. That is mixed with last-answer quality, Learn check accuracy, and how much of the bank and checks you have covered. Weak spots pull the estimate down. A streak of 3 or more days nudges it up; a broken streak nudges it down. Practice readiness is then mapped onto 1–1000. About 78% readiness sits near 700, because Microsoft’s score is scaled and is not the same as a practice percent. A perfect practice record maps to 920.</p>`;
+    body+=`<p class="how"><b>Suggested date.</b> The date uses the same stored progress. It looks at the gap to ${READY_TARGET}, remaining weak spots, skill areas that are still thin or below 70% strength, unfinished Learn checks, and how many quiz questions you usually cover on a study day. A broken streak adds a few extra days. If the estimate is still below 700, the date is at least 14 days out; if it is below 750, at least 10 days. The date stays between 5 and 90 days from today.</p>`;
     body+=`<p class="how"><b>When a score or date is shown.</b> The page needs at least ${FORECAST_MIN_QUESTIONS} answered quiz questions, practice in at least ${FORECAST_MIN_DOMAINS} skill areas, ${FORECAST_MIN_CHECKS} Learn knowledge checks, and study on ${FORECAST_MIN_DAYS} different days. Until then it shows progress only.</p>`;
     if(f.enough){
       body+=`<p class="how">This estimate used skill-area strength ${f.domainComponent}%, last-answer quality ${f.quizComponent}%, Learn checks ${f.learnComponent}%, and coverage ${f.coverage}%. Combined readiness is ${f.readiness}%.</p>`;
