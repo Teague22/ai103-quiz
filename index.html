@@ -260,6 +260,10 @@ details.fold summary .mut{color:var(--mut);font-weight:550;font-size:13px;text-a
 .fieldlbl{display:block;color:var(--mut);font-size:14px;margin:4px 0 6px}
 .syncnote{color:var(--mut);font-size:13px;margin:0 0 10px;overflow-wrap:anywhere}
 .codebig{font:800 28px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;text-align:center;margin:8px 0 12px;overflow-wrap:anywhere}
+.codecard{margin:0 0 10px}
+.codecard .card{margin-bottom:8px}
+.copybtn{display:block;width:100%;flex:none;margin:0 0 10px}
+.btn.sec.copybtn{flex:none;width:100%}
 </style></head><body>
 <div id="fx" aria-hidden="true"></div>
 <div id="live" class="sr" aria-live="polite"></div>
@@ -764,6 +768,7 @@ function home(){
   document.getElementById('exam').onclick=()=>{if(confirm('Start a 50-question practice exam? You get 100 minutes and see answers only at the end.'))start('exam',examPick(),'Practice exam')};
   const learnBtn=document.getElementById('learn');if(learnBtn)learnBtn.onclick=learnHome;
   const codeBtn=document.getElementById('codebtn');if(codeBtn)codeBtn.onclick=codePage;
+  const copyHome=document.getElementById('copyhomecode');if(copyHome)copyHome.onclick=()=>{const who=currentCode();if(who)copyProgressCode(who.code)};
   const ex=document.getElementById('export');if(ex)ex.onclick=()=>shareJSON(fullExport(),'ai103-progress.json');
   const lr=document.getElementById('lastres');if(lr)lr.onclick=()=>{const last=DB.sessions[DB.sessions.length-1];if(!last)return;if(DB.session&&!DB.session.finished)parked=DB.session;DB.session=last;results(true)};
   const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
@@ -1717,15 +1722,37 @@ function needsCodeWelcome(){
   try{return localStorage.getItem(CODE_PROMPT_KEY)!=='1'}catch(e){return true}
 }
 function generateProgressCode(){
-  const bytes=new Uint8Array(8);
+  const bytes=new Uint8Array(4);
   if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(bytes);
-  else for(let i=0;i<8;i++)bytes[i]=Math.floor(Math.random()*256);
+  else for(let i=0;i<4;i++)bytes[i]=Math.floor(Math.random()*256);
   let out='';
-  for(let i=0;i<8;i++){
-    if(i===4)out+='-';
-    out+=CODE_ALPHABET[bytes[i]%CODE_ALPHABET.length];
-  }
+  for(let i=0;i<4;i++)out+=CODE_ALPHABET[bytes[i]%CODE_ALPHABET.length];
   return out;
+}
+async function copyProgressCode(code){
+  const value=normalizeCode(code);
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(value);
+      toast('Code copied');
+      return true;
+    }
+  }catch(e){}
+  try{
+    const ta=document.createElement('textarea');
+    ta.value=value;
+    ta.setAttribute('readonly','');
+    ta.style.position='fixed';
+    ta.style.left='-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0,value.length);
+    const ok=document.execCommand('copy');
+    ta.remove();
+    if(ok){toast('Code copied');return true}
+  }catch(e){}
+  toast('Copy failed. The code is still on screen.');
+  return false;
 }
 function histStamp(h){
   if(!h||typeof h!=='object')return 0;
@@ -1929,7 +1956,7 @@ function codeHomeCard(){
   const who=currentCode();
   if(who){
     const name=who.displayName?esc(who.displayName)+' · ':'';
-    return `<button type="button" class="card" id="codebtn"><b>${name}${esc(who.code)}</b><small>${esc(syncStatusText())}</small></button>`;
+    return `<div class="codecard"><button type="button" class="card" id="codebtn"><b>${name}${esc(who.code)}</b><small>${esc(syncStatusText())}</small></button><button type="button" class="btn sec copybtn" id="copyhomecode">Copy code</button></div>`;
   }
   return `<button type="button" class="card" id="codebtn"><b>Save progress with a code</b><small>Create a short code so this progress can follow you to another device.</small></button>`;
 }
@@ -2060,7 +2087,7 @@ async function createProgressCode(displayName){
 }
 async function enterProgressCode(code,displayName){
   const normalized=normalizeCode(code);
-  if(!validCode(normalized))throw new Error('Use the code you were given, like ABCD-EFGH.');
+  if(!validCode(normalized))throw new Error('Use the code you were given, like K7MP.');
   if(!navigator.onLine)throw new Error('Connect to the internet to load a saved code.');
   let remote;
   try{remote=await fetchRemoteProgress(normalized)}
@@ -2091,9 +2118,8 @@ function codeWelcomePage(err){
   document.getElementById('createcode').onclick=async()=>{
     const btn=document.getElementById('createcode');if(btn)btn.disabled=true;
     try{
-      const created=await createProgressCode(document.getElementById('dname').value);
-      home();
-      toast('Your code is '+created.code);
+      await createProgressCode(document.getElementById('dname').value);
+      createdCodePage();
     }catch(e){codeWelcomePage(e&&e.message?e.message:'Could not create a code.')}
   };
   document.getElementById('havecode').onclick=()=>enterCodePage();
@@ -2105,7 +2131,7 @@ function enterCodePage(err){
   const msg=err?`<div class="note bad">${esc(err)}</div>`:'';
   shell({
     top:'<button type="button" class="textbtn" id="back">Back</button><span class="grow">Enter a code</span>',
-    body:`${msg}<p class="lead">Type the progress code from your other device. This downloads that saved progress and merges it with what is already here.</p><label class="fieldlbl" for="pcode">Progress code</label><input class="field" id="pcode" name="code" maxlength="32" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD-EFGH"><label class="fieldlbl" for="dname">Display name (optional)</label><input class="field" id="dname" name="displayName" maxlength="40" autocomplete="nickname" placeholder="Optional name"><p class="syncnote">Whoever types the code gets that progress. There is no password.</p>`,
+    body:`${msg}<p class="lead">Type the progress code from your other device. This downloads that saved progress and merges it with what is already here.</p><label class="fieldlbl" for="pcode">Progress code</label><input class="field" id="pcode" name="code" maxlength="32" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="K7MP"><label class="fieldlbl" for="dname">Display name (optional)</label><input class="field" id="dname" name="displayName" maxlength="40" autocomplete="nickname" placeholder="Optional name"><p class="syncnote">Whoever types the code gets that progress. There is no password. Older longer codes still work.</p>`,
     dock:'<button type="button" class="btn" id="loadcode">Load this code</button>'
   });
   document.getElementById('back').onclick=()=>{if(currentCode())codePage();else if(needsCodeWelcome())codeWelcomePage();else home()};
@@ -2121,6 +2147,19 @@ function enterCodePage(err){
   document.getElementById('pcode').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
   const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
 }
+function createdCodePage(){
+  stopTimer();clearFx();
+  const who=currentCode();
+  if(!who)return home();
+  shell({
+    top:'<span class="grow">Your progress code</span>',
+    body:`<h1>Keep this code</h1><div class="codebig" id="showcode">${esc(who.code)}</div><p class="lead">Write it down or copy it. You will need this code to load the same progress on another device.</p><button type="button" class="btn copybtn" id="copycode">Copy code</button><p class="syncnote">The code stays on this screen until you continue, even if copy is blocked.</p>`,
+    dock:'<button type="button" class="btn" id="gohome">Continue</button>'
+  });
+  document.getElementById('copycode').onclick=()=>copyProgressCode(who.code);
+  document.getElementById('gohome').onclick=home;
+  const sc=document.getElementById('scroller');if(sc)sc.scrollTop=0;
+}
 function codePage(){
   stopTimer();clearFx();
   const who=currentCode();
@@ -2128,10 +2167,11 @@ function codePage(){
   const name=who.displayName?`<p class="lead">Display name: <b>${esc(who.displayName)}</b></p>`:'';
   shell({
     top:'<button type="button" class="textbtn" id="back">Back</button><span class="grow">Progress code</span>',
-    body:`<p class="kicker">Your code</p><div class="codebig" id="showcode">${esc(who.code)}</div>${name}<p class="syncnote">${esc(syncStatusText())}</p><p class="lead">Type this code on another device to load the same progress. Anyone who has the code can open it.</p><label class="fieldlbl" for="dname">Display name (optional)</label><input class="field" id="dname" name="displayName" maxlength="40" value="${esc(who.displayName||'')}" autocomplete="nickname"><button type="button" class="card" id="savename"><b>Save display name</b><small>Shown on this device. The code stays the same.</small></button><button type="button" class="card" id="syncnow"><b>Sync now</b><small>Download, merge, and upload progress.</small></button><button type="button" class="card" id="othercode"><b>Use a different code</b><small>Load another person's saved progress onto this device.</small></button><button type="button" class="link" id="dropcode">Keep progress on this device only</button>`,
+    body:`<p class="kicker">Your code</p><div class="codebig" id="showcode">${esc(who.code)}</div><button type="button" class="btn copybtn" id="copycode">Copy code</button>${name}<p class="syncnote">${esc(syncStatusText())}</p><p class="lead">Type this code on another device to load the same progress. Anyone who has the code can open it.</p><label class="fieldlbl" for="dname">Display name (optional)</label><input class="field" id="dname" name="displayName" maxlength="40" value="${esc(who.displayName||'')}" autocomplete="nickname"><button type="button" class="card" id="savename"><b>Save display name</b><small>Shown on this device. The code stays the same.</small></button><button type="button" class="card" id="syncnow"><b>Sync now</b><small>Download, merge, and upload progress.</small></button><button type="button" class="card" id="othercode"><b>Use a different code</b><small>Load another person's saved progress onto this device.</small></button><button type="button" class="link" id="dropcode">Keep progress on this device only</button>`,
     dock:null
   });
   document.getElementById('back').onclick=home;
+  document.getElementById('copycode').onclick=()=>copyProgressCode(who.code);
   document.getElementById('savename').onclick=()=>{
     setCurrentCode({code:who.code,displayName:document.getElementById('dname').value});
     scheduleCodeSync();
