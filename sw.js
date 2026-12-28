@@ -1,4 +1,4 @@
-const CACHE = 'ai103-quiz-v17';
+const CACHE = 'ai103-quiz-v18';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './learn-content.json', './harder-questions.json', './skill-learn-map.json', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', event => {
