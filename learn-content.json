@@ -523,9 +523,9 @@
       "q": "What does Foundry IQ provide to agents?",
       "o": [
        "Managed, shareable knowledge bases built on Azure AI Search",
-       "Speech synthesis, so agents can read retrieved passages aloud",
-       "Quota management for model deployments used by the agents",
-       "Image generation grounded on the documents in the knowledge base"
+       "A file search vector store that each agent must upload its own copy of the documents into",
+       "The model catalog, so agents can choose a deployment without a separate knowledge source",
+       "Conversation memory, so agents can recall earlier turns without retrieving documents"
       ],
       "a": 0,
       "e": "Foundry IQ is a managed knowledge platform on Azure AI Search that exposes knowledge bases to agents over MCP."
@@ -739,10 +739,10 @@
      {
       "q": "When remixing a generated video, what does the service keep from the original clip?",
       "o": [
-       "Only the original file name",
+       "Only the original prompt text, which is reused as the remix prompt",
        "The original framework, scene transitions and visual layout",
-       "A new duration chosen at random",
-       "The original video ID as the new job ID"
+       "Only the original duration and resolution, with a new scene generated from the remix prompt",
+       "The original video ID, which becomes the ID of the remixed job"
       ],
       "a": 1,
       "e": "Remix reuses the completed video's structure, motion and framing, and applies the focused change in the new prompt."
@@ -1038,10 +1038,10 @@
      {
       "q": "How does the Voice Live API communicate in real time?",
       "o": [
-       "Batch file uploads",
+       "Batch file uploads that the service processes after the call ends",
        "WebSocket connections with JSON events",
-       "FTP",
-       "Email"
+       "HTTP polling of a completed transcription job",
+       "A single REST request that returns the whole conversation when it finishes"
       ],
       "a": 1,
       "e": "Voice Live uses WebSockets and JSON-formatted client and server events for real-time audio."
@@ -1107,10 +1107,10 @@
      {
       "q": "How can you add your own extraction logic to an enrichment pipeline?",
       "o": [
-       "Increasing replicas",
-       "Changing the key field",
+       "A scoring profile that calls your model when a query matches a document",
+       "An output field mapping that sends the raw document to your model at query time",
        "Custom skill, for example an Azure Function",
-       "Disabling the indexer"
+       "A synonym map that runs your extraction logic when a synonym is found"
       ],
       "a": 2,
       "e": "Custom skills wrap external logic, such as an Azure Function calling Document Intelligence, and return new fields."
@@ -1224,8 +1224,8 @@
       "o": [
        "To redact PII from each uploaded document before extraction",
        "To identify document types so they can be routed to the right extraction model",
-       "To generate images of each form for a human reviewer",
-       "To translate documents into the language of the extraction model"
+       "To extract the fields from every document with one shared schema",
+       "To split a multi-page file into one image per page before extraction"
       ],
       "a": 1,
       "e": "Custom classification models determine a document's type before extraction."
@@ -1296,10 +1296,10 @@
      {
       "q": "When is agentic mode in Content Understanding appropriate?",
       "o": [
-       "For generating images from a document's figures",
+       "When the document is a scanned image and only OCR text is required",
        "For simple field extraction from a single short form",
        "When answers require multistep reasoning across document evidence",
-       "For translating speech captured during document upload"
+       "When the analyzer should return markdown only, with no field schema"
       ],
       "a": 2,
       "e": "Agentic mode is for complex document analysis needing reasoning, calculations or validation across evidence."

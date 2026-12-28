@@ -158,10 +158,10 @@
     "skill": "Monitor data ingestion quality, search index health, and relevance performance",
     "q": "An Azure AI Search indexer runs every hour against a blob container of product manuals. Over the last day the index document count has stopped growing, even though new manuals are uploaded. The indexer history shows runs completing with warnings, and the skillset includes an embedding skill. Which check is most likely to reveal the cause?",
     "o": [
-      "Check whether the semantic ranker is enabled on the search service",
+      "Check whether the semantic ranker is enabled, because ranking failures can stop new manuals from being added to the index",
       "Read the indexer execution history details for the warnings, such as embedding skill failures or documents skipped because of size limits",
-      "Check the query latency metrics for the search service",
-      "Increase the number of replicas on the search service"
+      "Check the query latency metrics, because slow queries can prevent the hourly indexer from writing new documents",
+      "Increase the number of replicas, because a single replica can stop accepting new documents once the index stops growing"
     ],
     "a": 1,
     "e": "When runs finish 'with warnings' but nothing new appears, the details in the execution history show which documents failed or were skipped and why, for example embedding errors or size limits. The semantic ranker affects ranking at query time, not indexing. Query latency and replicas affect serving, not whether new documents get indexed.",
@@ -228,9 +228,9 @@
     "skill": "Govern agent behavior with oversight modes, constraints, and tool-access controls",
     "q": "An agent can look up customer accounts and issue credits. Policy allows automatic lookups, but any credit over $500 must be approved by a supervisor, and the agent's identity currently has write access to the credits system. During review, the team proposes controls. Which control best enforces the policy?",
     "o": [
-      "Add an instruction telling the agent to ask a supervisor before issuing credits over $500",
-      "Set the MCP approval for every tool call, including lookups, to always",
-      "Log all credit calls after they complete and review the logs weekly",
+      "Add an instruction telling the agent to ask a supervisor before issuing credits over $500, and leave the agent's write access unchanged",
+      "Set MCP approval to always for every tool call, including lookups, and treat that approval as the credit control",
+      "Log all credit calls after they complete and review the logs weekly, so a supervisor can reverse any credit over $500",
       "Have the credit tool pause and require a recorded supervisor approval whenever the amount is over $500, and limit the agent's own permissions so credits can only be issued through that approved path"
     ],
     "a": 3,
@@ -355,9 +355,9 @@
     "q": "Your app handles function calls from the Responses API. The model returns a function_call item, and the app runs the function, but the next request fails because the model says a tool output is missing. The follow-up request is:\n\nresponse = client.responses.create(\n    model=\"support-chat\",\n    previous_response_id=first.id,\n    input=[{\"role\": \"user\", \"content\": str(result)}]\n)\n\nWhat should the input contain instead?",
     "o": [
       "A function_call_output item with call_id set to the function_call's call_id and output set to the result",
-      "The function result as an assistant message",
-      "A new function_call item containing the result",
-      "The original function_call item, unchanged"
+      "A user message whose content is the function result, sent with the same previous_response_id",
+      "A new function_call item that repeats the function name and puts the result in the arguments",
+      "The original function_call item, unchanged, so the model can see that the call was attempted"
     ],
     "a": 0,
     "e": "A function result has to be returned as a function_call_output item whose call_id matches the call the model made, so the model can pair them. A user or assistant message isn't recognised as the tool output. A function_call item represents the model's request, not your result. Resending the original call doesn't supply the result.",
@@ -452,10 +452,10 @@
     "skill": "Integrate monitoring into deployed agents, evaluate agent behavior, and perform error analysis",
     "q": "An agent evaluation shows a low task adherence score but a high intent resolution score. Tool call accuracy is also low, and traces show the agent often calls a search tool with empty arguments. What is the most useful next step?",
     "o": [
-      "Increase the model's max_output_tokens",
-      "Replace the agent evaluation with a groundedness evaluation",
+      "Increase the model's max_output_tokens, because empty search arguments usually mean the tool call was cut off",
+      "Replace the agent evaluation with a groundedness evaluation, because a high intent resolution score already covers tool use",
       "Analyse the failing traces: check the search tool's schema and descriptions and the agent instructions, then fix and re-evaluate",
-      "Conclude the agent understands users well, so no change is needed"
+      "Raise the temperature and rerun the same evaluation, because low task adherence usually means the agent is choosing tools too narrowly"
     ],
     "a": 2,
     "e": "The scores say the agent understands what users want (intent resolution) but doesn't follow through on the task, and the traces point at broken search calls. Error analysis means grouping failures by cause, here the tool schema, descriptions or instructions, fixing it, and measuring again. Output length isn't the issue. Groundedness doesn't evaluate tool use. High intent resolution alone doesn't mean the task succeeds.",
@@ -522,9 +522,9 @@
     "skill": "Configure image-editing workflows (inpainting, mask-based edits, prompt-driven modifications)",
     "q": "A product photo must keep the bottle exactly as it is, while only the cluttered kitchen background is replaced with a plain studio backdrop. You call the image edit API with the photo, a mask, and the prompt 'plain light grey studio backdrop'. The result changes the bottle's label as well. Which problem is most likely?",
     "o": [
-      "The prompt should have described the bottle label in detail",
-      "The edit API can't use masks, so masking has no effect",
-      "The image must be converted to a video before editing",
+      "The prompt should have described the bottle label in detail, so the model would know to leave the label unchanged",
+      "The edit API ignores the mask and edits the whole image, so the label changed because masking has no effect",
+      "The input image must be sent as a public URL, because a mask is applied only when the photo is not uploaded as bytes",
       "The mask marks the wrong region, for example it includes the bottle or is inverted, so the model was allowed to change the product"
     ],
     "a": 3,
@@ -578,9 +578,9 @@
     "skill": "Configure apps to produce concise or detailed captions for single or multiple images",
     "q": "A repair-guide app sends a multimodal model four photos showing the steps of replacing a filter, in order. It asks for 'a caption' for each photo separately. The captions name parts inconsistently, and readers can't follow the sequence. What is the best change?",
     "o": [
-      "Generate a one-line caption for each photo with a smaller model",
-      "Remove the photos and describe the steps from the file names",
-      "Ask for alt text of 'repair step' on each image",
+      "Generate a one-line caption for each photo with a smaller model, so the captions stay short and consistent",
+      "Keep one caption per photo, but add the step number to each prompt so the reader can follow the sequence",
+      "Ask for alt text of 'repair step' on each image, and rely on the photos themselves to show the part names",
       "Send all four photos together in order and ask for one detailed description that walks through the steps, using consistent part names"
     ],
     "a": 3,
@@ -592,9 +592,9 @@
     "skill": "Configure single-task and pro-mode Content Understanding pipelines",
     "q": "A team must process 50,000 single-page scanned receipts per day, extracting merchant, date and total from each one using a fixed schema. Each receipt is independent, latency matters, and cost per page must be low. Which Content Understanding configuration fits best?",
     "o": [
-      "Pro mode, because it gives the most accurate results for any document",
-      "Pro mode with all receipts from a day submitted together as related inputs",
-      "A video analyzer, because scans are images",
+      "Pro mode, because it gives the most accurate results for any document, including high-volume single-page receipts",
+      "Pro mode with all receipts from a day submitted together as related inputs, so the analyzer can share context across receipts",
+      "Standard mode with a prebuilt layout analyzer and no field schema, then parse merchant, date, and total from the markdown",
       "Standard mode with a custom analyzer based on a document or receipt analyzer and a field schema for the three fields"
     ],
     "a": 3,
@@ -623,7 +623,7 @@
       "Raise the temperature and ask the same yes-or-no question several times, then reject the image if any of the answers is yes",
       "Give the model the list of competitor logos with descriptions or reference images, ask it to inspect the whole image including the background, and require structured output such as JSON with a boolean and the logo name, then route 'detected' images for rejection",
       "Inspect only the text prompt that generated the image, and reject the image when that prompt mentions a competitor, without looking at the generated pixels",
-      "Run speech-to-text on a spoken description of each image, then search the transcript for competitor names and reject matches"
+      "Ask the same yes-or-no question with no logo list and no required output format, then reject the image when the reply contains the word yes"
     ],
     "a": 1,
     "e": "Detection improves when the model knows exactly what to look for, is told where to look, and returns a fixed format that downstream logic can act on. Higher temperature makes answers less consistent. The prompt doesn't reveal what the image actually contains. A transcript of a spoken description is an unreliable substitute for inspecting the image.",
@@ -664,11 +664,11 @@
     "o": [
       "Azure Translator with automatic language detection and no other settings",
       "An LLM-powered translation flow whose instructions include the approved terminology glossary and the required formal register",
-      "Speech translation from audio recordings of the contracts",
-      "Key phrase extraction followed by translation of the key phrases"
+      "Azure Translator with a custom translator model trained only on general German text, with no glossary in the request",
+      "An LLM translation flow with no glossary, relying on a low temperature to keep the approved terms and formal register"
     ],
     "a": 1,
-    "e": "An LLM translation flow can be instructed to follow a glossary and a register, which gives the terminology control the publisher needs. Standard Translator is fast and cheap but offers less direct control over specific term choices through plain instructions. Speech translation is for spoken input. Key phrases lose the contract text.",
+    "e": "An LLM translation flow can be instructed to follow a glossary and a register, which gives the terminology control the publisher needs. Standard Translator is fast and cheap but offers less direct control over specific term choices. A custom translator without the glossary, or an LLM flow with no glossary, does not enforce the firm's approved terms.",
     "id": "H048"
   },
   {
@@ -706,8 +706,8 @@
     "o": [
       "Enable language identification with candidate languages English and Spanish (continuous language identification for longer conversations), and apply a custom speech model or phrase list for the product names where supported",
       "Set the recogniser to English only, play a prompt asking Spanish speakers to switch language, and add the product names to the agent's system instructions",
-      "Run text-to-speech in English and Spanish before recognition, so the service can match the caller's audio to one of the synthesised language samples",
-      "Transcribe with a fixed English model, then use sentiment analysis on the transcript to guess whether the caller was speaking Spanish"
+      "Run two recognisers, one fixed to English and one fixed to Spanish, and keep the transcript with the higher confidence",
+      "Transcribe with a fixed English model, then send the transcript to language detection to decide whether the caller spoke Spanish"
     ],
     "a": 0,
     "e": "Speech recognition can identify the spoken language from a list of candidates, using continuous identification for ongoing conversation, so callers don't have to pick. Domain vocabulary is handled by custom speech or phrase lists. Forcing English, synthesising speech first, or using sentiment analysis does not identify the spoken language or improve product-name accuracy.",
@@ -719,9 +719,9 @@
     "q": "A quality team wants to review recorded support calls and answer questions such as 'Did the customer sound frustrated, and was there a long hold with music?'. Which approach fits best?",
     "o": [
       "Transcribe with speech-to-text, then analyse the transcript with a text-only model",
-      "Run key phrase extraction on the call metadata",
+      "Run key phrase extraction on the call transcript, and treat phrases such as 'hold' as evidence of frustration and music",
       "Send the audio to an audio-capable multimodal model that can reason over tone and background sounds as well as words",
-      "Use text-to-speech to regenerate the call"
+      "Run speaker diarization only, and treat a long single-speaker segment as the hold with music"
     ],
     "a": 2,
     "e": "Tone of voice and background sounds like hold music are lost in a plain transcript. An audio-capable multimodal model takes the audio itself and can reason about those cues. A transcript plus a text model would work for the words but miss the sound cues. Metadata and speech synthesis don't analyse the call.",
@@ -803,9 +803,9 @@
     "q": "A workflow has three steps: retrieve policy passages from Azure AI Search, draft an answer with a model, then check the draft's claims against the retrieved passages. The check step currently receives only the draft, and it flags correct answers as unsupported. How should the workflow be wired?",
     "o": [
       "Pass the retrieved passages from the retrieval step to both the drafting step and the check step, so the check compares claims with the same sources",
-      "Let the check step run its own search with the draft as the query",
-      "Remove the check step, since the drafting step already used the passages",
-      "Increase the drafting model's temperature"
+      "Let the check step run its own search with the draft as the query, and compare the draft with whatever passages that search returns",
+      "Pass only the user's question to the check step, and let the check step retrieve its own passages",
+      "Pass the retrieved passages to the drafting step only, and ask the check step to judge the draft from the draft text alone"
     ],
     "a": 0,
     "e": "A groundedness-style check needs the evidence. Passing the retrieval output to both later steps means the check judges the draft against the passages that were actually used. A new search using the draft as the query can return different passages. Removing the check loses the safeguard. Temperature doesn't give the check step its sources.",
