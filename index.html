@@ -375,6 +375,7 @@ details.fold[open] summary .chev{transform:rotate(180deg)}
 .needrow .dh span:last-child{color:var(--mut);font-variant-numeric:tabular-nums}
 .homesec{font-size:12.5px;color:var(--mut);letter-spacing:.04em;text-transform:uppercase;margin:12px 0 6px;font-weight:750}
 .card.compact{min-height:52px;padding:10px 14px;margin-bottom:8px}
+#settings{margin-top:10px}
 .card.compact b{font-size:16.5px}
 .card.report{border-color:var(--acc);background:var(--reportglass)}
 .card.practise{border-color:var(--acc);background:var(--practise)}
@@ -919,8 +920,9 @@ function home(){
     const answered=S.items.filter(it=>S.a[it.id]&&S.a[it.id].ans!=null).length;
     resume=`<button type="button" class="card resume" id="resume"><b>Resume</b><small>${esc(S.label)} · ${answered}/${S.items.length} answered</small></button><button type="button" class="link" id="discard">Discard unfinished session</button>`;
   }
-  const choices=`<button type="button" class="card compact" id="settings"><b>Settings</b><small>Dark mode, progress code, display name, and sync.</small></button>${resume}<h2 class="homesec">Quiz</h2><button type="button" class="card compact" id="mixed"><b>Mixed set</b><small>Exam-weighted questions from every domain.</small></button><button type="button" class="card compact" id="weak" ${weakIds.length?'':'disabled'}><b>Weak spots (${weakIds.length})</b><small>${weakIds.length?'Wrong last time, or right with confidence 3 or lower.':'Answer a few questions and misses collect here.'}</small></button><button type="button" class="card compact" id="domains"><b>By domain</b><small>One topic at a time.</small></button><h2 class="homesec">Exams</h2><button type="button" class="card compact" id="exam"><b>Practice exam (50)</b><small>50 questions · 100 minutes · answers at the end.</small></button><h2 class="homesec">Read</h2><button type="button" class="card compact" id="learn"><b>Learn</b><small>Microsoft Learn notes and a knowledge check.</small></button><h2 class="homesec">Reports</h2><button type="button" class="card report" id="progresspg"><b>Progress</b><small>Exam estimate, skill areas, and Study profile.</small></button>`;
-  shell({top:stripHTML(),body:choices+statsFold(st,earned),dock:null});
+  const choices=`${resume}<h2 class="homesec">Quiz</h2><button type="button" class="card compact" id="mixed"><b>Mixed set</b><small>Exam-weighted questions from every domain.</small></button><button type="button" class="card compact" id="weak" ${weakIds.length?'':'disabled'}><b>Weak spots (${weakIds.length})</b><small>${weakIds.length?'Wrong last time, or right with confidence 3 or lower.':'Answer a few questions and misses collect here.'}</small></button><button type="button" class="card compact" id="domains"><b>By domain</b><small>One topic at a time.</small></button><h2 class="homesec">Exams</h2><button type="button" class="card compact" id="exam"><b>Practice exam (50)</b><small>50 questions · 100 minutes · answers at the end.</small></button><h2 class="homesec">Read</h2><button type="button" class="card compact" id="learn"><b>Learn</b><small>Microsoft Learn notes and a knowledge check.</small></button><h2 class="homesec">Reports</h2><button type="button" class="card report" id="progresspg"><b>Progress</b><small>Exam estimate, skill areas, and Study profile.</small></button>`;
+  const settingsCard=`<button type="button" class="card compact" id="settings"><b>Settings</b><small>Dark mode, progress code, display name, and sync.</small></button>`;
+  shell({top:stripHTML(),body:choices+statsFold(st,earned)+settingsCard,dock:null});
   const fold=document.getElementById('fold');
   if(fold&&pick.statsOpen)fold.open=true;
   if(fold)fold.addEventListener('toggle',()=>{pick.statsOpen=fold.open});
