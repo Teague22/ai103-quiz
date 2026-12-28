@@ -852,5 +852,845 @@
     "a": 1,
     "e": "Content Understanding produces structured markdown that keeps headings and tables and can describe figures, which gives chunking and embedding clean, grounded input. Fixed-size plain text splits break tables. Key phrases drop structure and chart values. Raw PDF bytes are not useful retrieval content.",
     "id": "H061"
+  },
+  {
+    "d": "plan",
+    "skill": "Choose an appropriate model for each task (LLMs, SLMs, multimodal models, Foundry Tools)",
+    "q": "Case study: A hospital app must (1) detect the language of millions of short intake notes each day and (2) draft a nuanced discharge summary from a long clinical narrative. The language step needs consistent labels and low cost. The summary step needs judgement and flexible wording. Which pairing fits best?",
+    "o": [
+      "Use a large reasoning LLM for both steps, because one model is simpler to operate and will also detect language accurately",
+      "Use Azure Language language detection for the notes, and a generative LLM for the discharge summaries",
+      "Use an embedding model for both steps, returning the nearest language vector and the nearest summary vector",
+      "Use a small language model for the discharge summaries, and Azure Language only for the language of the summaries after they are written"
+    ],
+    "a": 1,
+    "e": "Language detection is a narrow, high-volume Foundry Tools task, so Azure Language is the cheaper and more consistent choice. Discharge summaries need open-ended generation and judgement, which is an LLM job. One large model for both wastes cost on the simple step. Embeddings retrieve similar text; they do not emit language labels or summaries. A small model can help with focused generation, but using it for the hard summary while detecting language only afterwards misses the requirement.",
+    "id": "H062"
+  },
+  {
+    "d": "plan",
+    "skill": "Choose the appropriate Foundry services for generative tasks, grounding, vector search, agent workflows, or multimodal processing",
+    "q": "Case study: A manufacturer needs three capabilities. Agents must search a shared, permission-aware knowledge base of manuals. A nightly job must extract invoice totals from scanned PDFs. A voice kiosk must transcribe speech and speak replies. Which service mapping is correct?",
+    "o": [
+      "Azure AI Search or Foundry IQ for the manuals, Document Intelligence or Content Understanding for the invoices, and Azure Speech for the kiosk",
+      "Foundry IQ for the manuals, Azure Speech to read the invoice PDFs aloud and then transcribe them, and Document Intelligence for the kiosk audio",
+      "Document Intelligence for the manuals and invoices, and a chat model with no speech service for the kiosk, because a multimodal model can hear the caller from a text prompt",
+      "Azure AI Search for the invoices, Content Understanding for the manuals, and Azure Language for the kiosk, because language detection covers speech in and speech out"
+    ],
+    "a": 0,
+    "e": "Grounded agent search belongs on Azure AI Search or Foundry IQ. Invoice field extraction belongs on Document Intelligence or Content Understanding. Real-time speech in and speech out belongs on Azure Speech. The other mappings send documents, audio, or retrieval to a service that does not provide that capability.",
+    "id": "H063"
+  },
+  {
+    "d": "plan",
+    "skill": "Choose an appropriate method for retrieval and indexing",
+    "q": "A support index already uses hybrid search. The right articles usually appear in the top 20, but they are mixed with loosely related hits, and agents then quote the wrong passage. The team wants the most relevant passages moved to the top, with short extractive captions. What should they add?",
+    "o": [
+      "Switch from hybrid search to keyword search only, so loosely related vector hits disappear",
+      "Raise k_nearest_neighbors from 20 to 100 so more candidates are returned to the agent",
+      "Enable semantic ranking on the hybrid results, and request captions for the top passages",
+      "Replace the text index with an embedding-only store and drop the original passage text"
+    ],
+    "a": 2,
+    "e": "Semantic ranking reorders retrieved passages by meaning and can return captions, which is what the agents need after hybrid search already found the right neighbourhood. Keyword-only search throws away the meaning match. Returning more candidates makes the mix worse. Dropping passage text leaves nothing for the agent to quote.",
+    "id": "H064"
+  },
+  {
+    "d": "plan",
+    "skill": "Choose appropriate memory, tool, and knowledge integration services for agent solutions",
+    "q": "An operations agent must call an internal REST API that already has an OpenAPI 3 specification. The API accepts Microsoft Entra tokens from the app's managed identity. The team does not want to write wrapper functions for each operation. Separately, the agent must recall each operator's preferred site across sessions. Which combination fits best?",
+    "o": [
+      "File search over a copy of the OpenAPI file for the API calls, and conversation history alone for the site preference",
+      "Agent memory for the API calls, and an OpenAPI tool for the site preference",
+      "A function tool that returns a cached sample response, and a prompt that asks the operator to restate the preferred site each session",
+      "An OpenAPI tool pointed at the specification and authenticated with the managed identity, plus agent memory for the per-operator site preference"
+    ],
+    "a": 3,
+    "e": "OpenAPI tools call an HTTP API from its specification, and managed identity is a supported authentication option. Long-lived per-user facts belong in agent memory. File search can read the spec as text but does not invoke the API. Memory does not replace live API calls. A cached sample and restated preferences fail both requirements.",
+    "id": "H065"
+  },
+  {
+    "d": "plan",
+    "skill": "Design Azure infrastructure for AI apps and agent-based solutions",
+    "q": "Case study: A regulated client will host prompts and completions in a Foundry resource. They must be able to revoke the keys that encrypt that data at rest. Network isolation and Entra ID sign-in are already planned. Which extra control meets the encryption requirement?",
+    "o": [
+      "Customer-managed keys in a Key Vault the client controls, configured on the Foundry resource",
+      "A private endpoint only, because private traffic also encrypts data at rest with client-owned keys",
+      "Disabling local authentication, because keyless inference replaces platform encryption keys",
+      "Microsoft-managed keys with TLS 1.2, because transport encryption is what 'keys the client can revoke' means"
+    ],
+    "a": 0,
+    "e": "Customer-managed keys let the client hold and revoke the keys used for encryption at rest. A private endpoint isolates the network path; it does not give the client control of encryption keys. Disabling local auth removes API keys for calling the service, which is a different control. TLS protects data in transit, and Microsoft-managed keys cannot be revoked by the client.",
+    "id": "H066"
+  },
+  {
+    "d": "plan",
+    "skill": "Choose appropriate deployment options",
+    "q": "A research archive currently summarises 800,000 papers on Global Standard. The job runs overnight, nobody reads the summaries until morning, prompts may be processed in any region, and finance wants the lower asynchronous rate. Which change fits best?",
+    "o": [
+      "Move the job to Global Provisioned, because reserved throughput is billed only for the tokens the overnight job consumes",
+      "Move the job to a Developer deployment, because Developer is the production type for any large offline workload",
+      "Keep Global Standard and raise TPM, because a higher rate limit applies the batch discount automatically",
+      "Move the job to Global Batch, because the work can finish inside the batch window and is billed at a discount"
+    ],
+    "a": 3,
+    "e": "Batch deployments suit large asynchronous jobs that can complete within about 24 hours, and they are billed at a discount. Provisioned throughput is paid for reserved capacity, not only for tokens consumed. Developer deployments are for evaluating fine-tuned models. Raising TPM on Standard increases throughput; it does not switch the deployment to batch pricing.",
+    "id": "H067"
+  },
+  {
+    "d": "plan",
+    "skill": "Configure model and agent deployments",
+    "q": "Two deployments of the same model share one regional quota. An interactive chat deployment is being starved by a reporting deployment that sends large prompts. The team wants the reporting deployment to keep running, but not consume more than a set share of tokens per minute. What should they configure?",
+    "o": [
+      "Lower the reporting deployment's temperature so each request uses fewer tokens",
+      "Set a tokens-per-minute limit on the reporting deployment, leaving the rest of the quota for chat",
+      "Move both workloads onto one deployment so retries are shared fairly",
+      "Raise max_output_tokens on the chat deployment so it can finish before the reporting job starts"
+    ],
+    "a": 1,
+    "e": "Quota is divided among deployments by their TPM settings. Capping the reporting deployment stops it from taking the whole allocation, while chat keeps the remainder. Temperature does not reliably cap token consumption. Sharing one deployment increases contention. A larger output limit does not reserve capacity for chat.",
+    "id": "H068"
+  },
+  {
+    "d": "plan",
+    "skill": "Integrate Foundry projects with CI/CD pipelines",
+    "q": "Agent instructions, tool lists, and model choices currently exist only in the Foundry portal. Releases are made by hand, and reviewers cannot see what changed between versions. What should the team do so CI/CD can promote the same agent configuration from test to production?",
+    "o": [
+      "Keep editing agents in the portal, and ask a reviewer to screenshot the instructions after each change",
+      "Store only the application source in Git, and recreate agents by hand in each environment after deploy",
+      "Keep agent definitions as YAML or equivalent source in Git, and deploy them from the pipeline with the Foundry SDK or azd",
+      "Export the production API key into the pipeline so it can copy portal settings between projects"
+    ],
+    "a": 2,
+    "e": "CI/CD needs the agent configuration in source control so it can be reviewed and deployed the same way in each environment. Screenshots and hand recreation are not a repeatable release process. Copying an API key into the pipeline adds a secret and still does not version the agent definition.",
+    "id": "H069"
+  },
+  {
+    "d": "plan",
+    "skill": "Manage quotas, scaling, rate limits, and cost footprints",
+    "q": "A chat app sends short bursts of many small requests. Average tokens per minute stay well below the deployment limit, yet users still see HTTP 429 during those bursts. Response headers show remaining tokens are high. What is the most likely cause?",
+    "o": [
+      "The requests-per-minute limit is enforced over short windows, so a burst can be throttled even when the per-minute token total is fine",
+      "max_output_tokens is counted against TPM even when the model generates fewer tokens, so the bursts exhaust quota",
+      "HTTP 429 means the deployment name is wrong, and the bursts make the missing deployment more visible",
+      "The remaining-tokens header is unrelated to throttling, so the 429s must be caused by content filters"
+    ],
+    "a": 0,
+    "e": "RPM is enforced over short windows of about 1 to 10 seconds, so a burst of requests can hit the rate limit while TPM still has headroom. Token accounting uses actual tokens, not max_output_tokens. A wrong deployment name returns 404, not 429. Content filters block or annotate content; they do not produce 429 rate-limit errors.",
+    "id": "H070"
+  },
+  {
+    "d": "plan",
+    "skill": "Monitor model performance, drift, safety events, and grounding quality",
+    "q": "After a model deployment was pointed at a newer model version, RAG groundedness scores fell, content-filter blocks stayed flat, and the search index was not changed. What should you investigate first?",
+    "o": [
+      "Indexer failures, because a model version change always rebuilds the search index",
+      "The content filter thresholds, because lower groundedness is usually caused by blocked source passages",
+      "A side-by-side evaluation of the new model version against the previous baseline on the same test set, plus traces of unsupported claims",
+      "The app's TPM setting, because a newer model version raises token use and that lowers groundedness"
+    ],
+    "a": 2,
+    "e": "The index and safety blocks did not change, and the model version did. The first check is whether the new version is less grounded than the baseline, using the same evaluation set and traces. Indexer failures would show up in ingestion, which was not implicated. Filter thresholds do not explain unsupported claims when blocks are flat. TPM affects throughput, not groundedness.",
+    "id": "H071"
+  },
+  {
+    "d": "plan",
+    "skill": "Monitor data ingestion quality, search index health, and relevance performance",
+    "q": "RAG answers have become less useful. Indexer history shows successful runs, and the index document count matches the source. Retrieved chunks often split tables and mix two topics. Which action is most likely to restore grounding quality?",
+    "o": [
+      "Add search replicas, because successful indexer runs mean the only remaining issue is query capacity",
+      "Review chunking and enrichment, and fix the passages being indexed, because healthy ingestion can still produce poor retrieval units",
+      "Disable hybrid search, because mixed-topic chunks are caused by vector queries",
+      "Raise the model's temperature, because the retriever is returning the right chunks and the model is choosing poorly"
+    ],
+    "a": 1,
+    "e": "Successful indexer runs and matching document counts show that files arrived. Split tables and mixed-topic chunks are an ingestion-quality problem: chunking and enrichment. Replicas help query throughput, not passage quality. Hybrid search is not the cause of badly formed chunks. Temperature does not repair the retrieved evidence.",
+    "id": "H072"
+  },
+  {
+    "d": "plan",
+    "skill": "Configure security (managed identity, private networking, keyless credentials, role policies)",
+    "q": "A production agent app is being scaled from one App Service to four App Service instances plus two Function Apps. All six callers must use keyless auth to the same Foundry resource. Security wants to grant and revoke that access once, without creating a new role assignment each time another app is added. Which identity design fits?",
+    "o": [
+      "Enable a system-assigned identity on each app, and grant Foundry User separately to every identity as the estate grows",
+      "Put the Foundry API key in a shared app setting on all six apps, and rotate the key when an app is removed",
+      "Create one user-assigned managed identity, attach it to every caller, and grant that single identity the data-plane role on the Foundry resource",
+      "Assign the Foundry resource's own system-assigned identity to the apps, so the apps inherit the resource's permissions"
+    ],
+    "a": 2,
+    "e": "A user-assigned managed identity can be attached to many apps, so one role assignment covers current and future callers. Separate system-assigned identities need a grant per app. A shared API key is not keyless. A resource identity is not attached to client apps.",
+    "id": "H073"
+  },
+  {
+    "d": "plan",
+    "skill": "Configure safety filters, guardrails, risk detection, and content moderation",
+    "q": "A clinical RAG assistant retrieves dosage tables, then sometimes states a dose that does not appear in those tables. Jailbreak detection is already on, and hate, violence, sexual, and self-harm filters are at the default thresholds. Which additional guardrail addresses the invented doses?",
+    "o": [
+      "A stricter violence threshold, because an incorrect dose is classified as violent content",
+      "Prompt Shields document-attack detection only, because any unsupported dose must have been injected by the retrieved PDF",
+      "A custom blocklist of drug names, so the assistant cannot mention a medicine even when the retrieved table contains it",
+      "Groundedness detection on the outputs, so a reply can be annotated or blocked when its claims are not supported by the retrieved tables"
+    ],
+    "a": 3,
+    "e": "The failure is an unsupported claim, which groundedness detection is built to catch. Violence thresholds and drug-name blocklists do not check whether a dose appears in the sources. Document-attack detection is useful against injected instructions, but the stem already describes invented doses from retrieved tables, and the missing control is groundedness.",
+    "id": "H074"
+  },
+  {
+    "d": "plan",
+    "skill": "Apply responsible AI instrumentation (evaluators, safety evaluations, explanation tooling)",
+    "q": "A launch review needs three artefacts: evidence that the agent was probed with adversarial prompts, a measured share of replies above a harm-severity threshold, and a written reason for each flagged reply so a reviewer can confirm the finding. Which combination supplies all three?",
+    "o": [
+      "Red-team the agent with adversarial prompts, run safety evaluators that report a defect rate, and use evaluator reasons or similar explanation tooling for each flagged reply",
+      "Run a groundedness evaluation only, because a grounded reply cannot also be unsafe, and treat a passing score as the launch evidence",
+      "Turn on the default content filter in production, and use the count of blocked requests as the pre-launch safety evaluation",
+      "Ask the same model to score its replies with no test set, and store only the numeric score so reviewers are not biased by a written reason"
+    ],
+    "a": 0,
+    "e": "The review asked for adversarial probing, a safety measurement such as a defect rate, and explanations that show why a score was assigned. Groundedness does not replace safety evaluation. Production filters are a mitigation, not a pre-launch measurement. A self-score with no reason is neither a safety evaluation nor explanation tooling.",
+    "id": "H075"
+  },
+  {
+    "d": "plan",
+    "skill": "Implement auditing (trace logging, provenance metadata, approval workflows)",
+    "q": "After an incident, auditors need two records: the prompts and tool calls from the failing agent run, and the identity of the administrator who changed that agent's content filter the day before. Application Insights has the run traces. Where is the configuration change recorded?",
+    "o": [
+      "In the same Application Insights traces, because a filter change is written as a model span on the next inference call",
+      "In the Azure activity log or resource change history for the Foundry resource, which records control-plane changes and the caller",
+      "In the search index, because content filter settings are stored as a field on each retrieved chunk",
+      "In the groundedness evaluation results, because a filter change appears as a drop in supported claims"
+    ],
+    "a": 1,
+    "e": "Run traces cover prompts and tool calls. Changing a content filter is a control-plane operation, so the activity log or resource change history shows who did it. The next inference trace, the index, and a groundedness score do not record the administrator who changed the filter.",
+    "id": "H076"
+  },
+  {
+    "d": "plan",
+    "skill": "Govern agent behavior with oversight modes, constraints, and tool-access controls",
+    "q": "An inventory agent should look up stock levels and never change prices. The price-update tool is still in the agent's tool list, and the instructions say not to use it. The agent identity also has write access to the pricing system. What is the best control?",
+    "o": [
+      "Keep the tool and write access, and add a stronger instruction that price updates are forbidden",
+      "Leave the tool available, and review price-change logs at the end of each week",
+      "Remove the price-update tool from the agent's allowed tools, and give the agent identity no write permission on the pricing system",
+      "Require approval for stock lookups as well, so every tool call is reviewed before it runs"
+    ],
+    "a": 2,
+    "e": "A never-allowed action should be impossible, not merely discouraged. Removing the tool and the write permission enforces that. Instructions and after-the-fact log review can fail. Approving lookups adds friction the policy does not require and still leaves the price tool in place.",
+    "id": "H077"
+  },
+  {
+    "d": "plan",
+    "skill": "Choose the appropriate Foundry services for generative tasks, grounding, vector search, agent workflows, or multimodal processing",
+    "q": "A support centre currently sends every inbound email to a large LLM to detect language and redact names, phone numbers, and account IDs. Volume is high, the categories are fixed, and the team wants lower cost and more consistent redaction. What should they try first?",
+    "o": [
+      "Keep the LLM, and raise temperature so it notices more personal data",
+      "Use Azure Language language detection and PII detection with redaction for these fixed, high-volume tasks",
+      "Use an embedding model, and treat vectors that sit near a 'PII' cluster as the redacted email",
+      "Keep the LLM for redaction, and use Azure Language only to summarise the emails after they are stored"
+    ],
+    "a": 1,
+    "e": "Language detection and PII redaction are dedicated Azure Language capabilities, which suit high-volume, repeatable work. An LLM can do them, but it is usually costlier and less consistent for fixed categories. Higher temperature makes redaction less consistent. Embeddings do not return redacted text. Summarisation after storage does not replace detection and redaction.",
+    "id": "H078"
+  },
+  {
+    "d": "gen",
+    "skill": "Deploy and consume LLMs, small models, code models, and multimodal models",
+    "q": "A support console calls the Responses API and paints the reply only after the HTTP response completes. Agents want to read the answer as it is written. The deployment and prompt should stay the same. Which change is correct?",
+    "o": [
+      "Set stream to true on the request, and append text from the streaming events that carry output text deltas",
+      "Lower max_output_tokens, because a shorter reply is displayed incrementally by default",
+      "Pass previous_response_id, because linking the previous response makes the service emit partial text",
+      "Switch the console to a batch deployment, because batch jobs return each sentence as soon as it is summarised"
+    ],
+    "a": 0,
+    "e": "Streaming is what makes a Responses call emit tokens as they are generated, and the UI appends the text delta events. A smaller output limit shortens the wait but still returns one completed result unless streaming is on. previous_response_id continues a conversation; it does not enable streaming. Batch is for asynchronous bulk jobs.",
+    "id": "H079"
+  },
+  {
+    "d": "gen",
+    "skill": "Implement retrieval-augmented generation (RAG) in an application",
+    "q": "A RAG assistant retrieves passages using only the latest user message. After a user asks about 'the second policy', a follow-up such as 'What about contractors?' retrieves unrelated documents, because the follow-up does not repeat the earlier topic. What should the app do?",
+    "o": [
+      "Increase temperature so the model can guess the missing topic from the follow-up alone",
+      "Disable retrieval on follow-up turns and answer only from the model's training data",
+      "Rewrite or expand the follow-up into a standalone search query that includes the earlier topic, then retrieve with that query",
+      "Keep retrieving with the latest message only, and raise top_k so the earlier policy is more likely to appear by chance"
+    ],
+    "a": 2,
+    "e": "Follow-up questions often omit the subject. Turning them into a standalone query, using conversation history, gives retrieval the missing context. Temperature does not repair a bad search query. Skipping retrieval loses grounding. A larger top_k still searches with an incomplete query.",
+    "id": "H080"
+  },
+  {
+    "d": "gen",
+    "skill": "Design workflows, tool-augmented flows, and multistep reasoning pipelines",
+    "q": "A ticket workflow classifies a request, routes it to one handling path, and then summarises the outcome. The current design runs classification, routing, and summarisation as concurrent agents on the raw ticket. Summaries often describe a path that was never chosen. Which change is best?",
+    "o": [
+      "Keep the three agents concurrent, and ask the summariser to ignore any path that was not chosen",
+      "Run the steps in sequence: classify, then route using that result, then summarise the chosen path's outcome",
+      "Replace the workflow with one prompt that asks the model to classify, route, and summarise in any order",
+      "Run only the summariser, because a good summary can imply the category and the route"
+    ],
+    "a": 1,
+    "e": "Routing depends on the classification, and the summary depends on the chosen path, so the steps must run in order and pass results forward. Concurrent agents cannot wait for a decision that has not been made. A single unordered prompt gives no reliable hand-off. Summarising first skips the required classification and routing.",
+    "id": "H081"
+  },
+  {
+    "d": "gen",
+    "skill": "Evaluate models and apps (fabrications, relevance, quality, safety)",
+    "q": "Two summarisation prompts are scored only with groundedness against the source article. Prompt B copies source sentences and scores higher, but editors say it misses the reference summaries they wrote. The team wants a number that reflects overlap with those reference summaries. What should they add?",
+    "o": [
+      "A higher groundedness threshold, because overlap with a reference summary is the same measurement as groundedness",
+      "Fluency, because a fluent summary must share wording with the editors' reference",
+      "A safety defect rate, because a summary that misses the reference is treated as harmful content",
+      "A similarity metric such as F1, ROUGE, or BLEU against the reference summaries, reported alongside groundedness"
+    ],
+    "a": 3,
+    "e": "Groundedness checks support from the source. Overlap with a reference summary is a similarity measurement, such as F1, ROUGE, or BLEU. Raising the groundedness threshold still does not compare against the editors' references. Fluency and safety defect rates measure other qualities.",
+    "id": "H082"
+  },
+  {
+    "d": "gen",
+    "skill": "Integrate generative workflows into applications using Foundry SDKs and connectors",
+    "q": "This code connects to a Foundry project, then fails when the app tries to create a conversation and a vector store:\n\nproject = AIProjectClient(endpoint=project_endpoint, credential=DefaultAzureCredential())\n# later\nclient = SearchClient(endpoint=search_endpoint, index_name=\"docs\", credential=credential)\nclient.upload_documents(...)\n\nThe team expected the project client to be enough for conversations and vector stores. What should they use instead?",
+    "o": [
+      "Keep SearchClient, and store conversation turns as search documents in the same index",
+      "Call project.get_openai_client(), and use that client for conversations and vector stores",
+      "Create an Azure Resource Manager client, because conversations and vector stores are management-plane resources",
+      "Pass the project endpoint to TextAnalyticsClient, which exposes conversations as language operations"
+    ],
+    "a": 1,
+    "e": "AIProjectClient can return an OpenAI-compatible client for Responses, conversations, and vector stores. SearchClient talks to an Azure AI Search index, which is a different store. ARM manages Azure resources; it is not the conversations API. Text Analytics does not create Foundry conversations or vector stores.",
+    "id": "H083"
+  },
+  {
+    "d": "gen",
+    "skill": "Configure an application to connect to a Foundry project",
+    "q": "An app authenticates to a Foundry project and can list deployments, but calls to a published agent return HTTP 403. The app identity has Reader on the resource group and no role on the agent. Local authentication is disabled. What is the most likely fix?",
+    "o": [
+      "Re-enable API keys on the agent, because published agents reject Entra tokens",
+      "Grant the app identity the Foundry User role on the agent, or the project scope that covers it",
+      "Change the model parameter from the deployment name to the base model name",
+      "Move the app to the Azure Resource Manager endpoint, because agent calls are control-plane operations"
+    ],
+    "a": 1,
+    "e": "A 403 after successful authentication is an authorization problem. Callers of a published agent need a data-plane role such as Foundry User. Reader on the resource group is not enough. Published agents use Entra ID, not API keys. The model name and ARM endpoint are unrelated to this 403.",
+    "id": "H084"
+  },
+  {
+    "d": "gen",
+    "skill": "Define agent roles, goals, conversation-tracking approach, and tool schemas",
+    "q": "One agent is instructed to schedule appointments, approve invoices, and give medical advice. Its behaviour changes from turn to turn, and it sometimes uses the calendar tool during invoice questions. What is the best redesign?",
+    "o": [
+      "Keep one agent, and raise temperature so it explores the three jobs more freely",
+      "Keep one agent, and add every tool to every request so it can choose among all three jobs",
+      "Split the work into focused agents, each with a clear role, boundaries, and only the tools that job needs",
+      "Remove the instructions, because a shorter system message makes tool choice more reliable"
+    ],
+    "a": 2,
+    "e": "Agents behave more consistently when each one has one job, clear limits, and only the tools that job needs. Higher temperature and a larger tool list make the mix-up worse. Removing instructions leaves the model with no role or boundaries.",
+    "id": "H085"
+  },
+  {
+    "d": "gen",
+    "skill": "Build agents that integrate retrieval, function-calling, and conversation memory",
+    "q": "An agent is given a CSV of weekly sales. Users ask for totals, a trend, and a chart. The agent currently has only a file search tool, and it answers with quoted rows instead of calculated figures. Which tool should be added?",
+    "o": [
+      "Web search, so the agent can look up typical sales totals for similar companies",
+      "Code interpreter, so the agent can load the CSV, compute the figures, and produce the chart",
+      "A second file search store that contains the same CSV, to improve quotation accuracy",
+      "Azure AI Search over the CSV rows, so the agent can retrieve the rows that already contain the weekly total"
+    ],
+    "a": 1,
+    "e": "Code interpreter is the built-in tool for analysing a data file, computing statistics, and creating a chart. File search and Azure AI Search retrieve text; they do not calculate totals or draw the chart. Web search looks up public information, not this CSV.",
+    "id": "H086"
+  },
+  {
+    "d": "gen",
+    "skill": "Integrate agent tools (APIs, knowledge stores, search, content understanding, custom functions)",
+    "q": "An agent must extract invoice number, vendor, and total from uploaded PDFs before it reasons about payment status. File search is already attached, and the agent quotes nearby text but often misses the total when the layout changes. The team wants structured fields rather than another passage search. Which tool integration fits best?",
+    "o": [
+      "A second file search store with the same PDFs, so the total is more likely to appear in a retrieved chunk",
+      "Web search for the vendor name, and let the model infer the total from public price lists",
+      "Agent memory, storing every invoice total the agent has seen so later uploads can reuse those values",
+      "Content Understanding or Document Intelligence as a tool, so the agent receives structured fields before it reasons"
+    ],
+    "a": 3,
+    "e": "Invoice fields should come from a document extraction tool such as Content Understanding or Document Intelligence, which returns structured values the agent can trust. Another file search store still returns passages. Web search does not read the uploaded PDF. Memory does not extract fields from a new invoice.",
+    "id": "H087"
+  },
+  {
+    "d": "gen",
+    "skill": "Implement orchestrated multi-agent solutions",
+    "q": "A contract review must finish in one meeting. Commercial, privacy, and export-control specialists can each read the same contract without waiting for the others, and a clerk then merges the three findings. The current workflow runs the specialists one after another and misses the meeting slot. Which orchestration change fits?",
+    "o": [
+      "Keep sequential orchestration, and shorten each specialist's instructions so the chain finishes sooner",
+      "Use handoff orchestration, so each specialist chooses which specialist should run next",
+      "Use concurrent orchestration, so the three specialists analyse the same contract at the same time and their findings are aggregated",
+      "Replace the specialists with one agent, because independent reviews cannot be combined after they finish"
+    ],
+    "a": 2,
+    "e": "The three reviews do not depend on each other, so they can run at the same time and then be combined. That is concurrent orchestration. Sequential order is what is missing the meeting slot. Handoff routes to one specialist. One combined agent loses the independent reviews.",
+    "id": "H088"
+  },
+  {
+    "d": "gen",
+    "skill": "Build autonomous or semiautonomous workflows with safeguards and approval flow controls",
+    "q": "An agent run returns an mcp_approval_request for a tool that updates a customer record. The client currently sends the user's next chat message and ignores the approval item. The update never happens, and later turns fail. What must the client do?",
+    "o": [
+      "Reply with an mcp_approval_response that includes the approval request ID and an approve or deny flag, before the run can continue",
+      "Resend the original user message with a higher temperature, so the agent skips approval and retries the tool",
+      "Treat the mcp_approval_request as a normal assistant message and display it to the user as the final answer",
+      "Delete the MCP tool from the agent after every approval request, then recreate the agent for the next turn"
+    ],
+    "a": 0,
+    "e": "When require_approval is in force, the client must answer the approval request with an mcp_approval_response that names the request ID and the decision. Ignoring it leaves the tool call pending. Temperature, treating the request as the final answer, or recreating the agent does not complete the approval handshake.",
+    "id": "H089"
+  },
+  {
+    "d": "gen",
+    "skill": "Integrate monitoring into deployed agents, evaluate agent behavior, and perform error analysis",
+    "q": "An agent sometimes takes 20 seconds to answer. The team can see the total request time, but not whether the delay is in the model call, a search tool, or a later function. What should they set up?",
+    "o": [
+      "A higher max_output_tokens value, because long waits are caused by replies that hit the token cap",
+      "Tracing for the agent run, so each model call and tool call is recorded with its duration",
+      "A weekly export of the agent instructions, because instruction length is the usual cause of tool delay",
+      "Content filter logs only, because a slow reply means the safety check is retrying"
+    ],
+    "a": 1,
+    "e": "Tracing records each step of an agent run, including tool calls and how long they took, which is what error analysis needs here. A larger token cap does not explain a tool delay. Instruction exports and filter logs do not break down step latency.",
+    "id": "H090"
+  },
+  {
+    "d": "gen",
+    "skill": "Tune generation behavior (prompt engineering and model parameters)",
+    "q": "Invoice extraction prompts return dates as '3/4/26', '4 March 2026', or '2026-03-04', and amounts sometimes include currency symbols and sometimes do not. Downstream code expects ISO dates and numeric amounts. Which change helps most?",
+    "o": [
+      "Raise temperature so the model tries more date formats and eventually matches the parser",
+      "Increase max_output_tokens so the model can explain which date format it chose",
+      "Give a few-shot example of the required format, and use structured outputs with a schema that types the date and amount fields",
+      "Remove the format instructions, because a shorter prompt produces more consistent fields"
+    ],
+    "a": 2,
+    "e": "Inconsistent formats are a prompting and schema problem. Examples show the required shape, and structured outputs constrain the types. Higher temperature increases variation. Longer explanations do not normalise fields. Removing format instructions makes the output less consistent.",
+    "id": "H091"
+  },
+  {
+    "d": "gen",
+    "skill": "Implement model reflection, chain-of-thought evaluations, and self-critique loops",
+    "q": "A drafting app asks the model to critique its own summary and revise it. The loop continues while the critique 'still finds room for improvement', with no other stop condition. Reviews often never say the draft is perfect, so requests run until the client times out. When should the loop stop?",
+    "o": [
+      "Only when the critique says the draft is perfect, even if that takes dozens of rounds",
+      "After a fixed maximum number of revisions, or when the critique meets a clear pass rule, whichever comes first",
+      "When temperature is raised high enough that the critique becomes shorter",
+      "When the user closes the browser, because the server loop can otherwise run without a bound"
+    ],
+    "a": 1,
+    "e": "A self-critique loop needs a stopping rule that will actually trigger: a pass condition and a maximum iteration count. Waiting for a perfect critique can run forever. Temperature does not provide a reliable stop. The server must bound the loop even if the user stays connected.",
+    "id": "H092"
+  },
+  {
+    "d": "gen",
+    "skill": "Set up observability (tracing, token analytics, safety signals, latency breakdowns)",
+    "q": "A Foundry app writes custom print statements to a log file, but operators cannot see model calls, tool calls, and token usage in Application Insights. Which observability approach matches Foundry tracing?",
+    "o": [
+      "Keep the print statements, and scrape the log file into a spreadsheet each night",
+      "Enable content filters, because filter events are the only telemetry Application Insights can store",
+      "Record only the final answer text, because traces cannot include token counts",
+      "Emit OpenTelemetry traces from the app or Foundry project so model calls, tool calls, and token usage appear in Application Insights"
+    ],
+    "a": 3,
+    "e": "Foundry tracing uses OpenTelemetry, and Application Insights can ingest those traces, including model and tool spans and token usage. Print statements and nightly spreadsheets are not that pipeline. Content filters are a safety control, not a full trace. Token counts are part of the telemetry operators need.",
+    "id": "H093"
+  },
+  {
+    "d": "gen",
+    "skill": "Orchestrate multiple models, flows, or hybrid LLM and rules engines",
+    "q": "Most help-desk questions are short and routine. A minority need multi-step reasoning over several policies. Sending every question to a large reasoning model meets the quality bar but misses the cost target. Which design fits best?",
+    "o": [
+      "Send every question to the large reasoning model, and shorten the system prompt to recover the cost",
+      "Send every question to a small model, including the multi-step policy questions, and accept lower quality on those",
+      "Route routine questions to a small or mini model, and send only the questions that need deeper reasoning to the large model",
+      "Run both models on every question, and return the longer of the two answers"
+    ],
+    "a": 2,
+    "e": "A router lets cheap, routine work stay on a small model and reserves the large reasoning model for the hard minority. Using the large model for everything misses the cost target. Using the small model for everything misses the quality bar on hard questions. Running both models on every question costs more, not less.",
+    "id": "H094"
+  },
+  {
+    "d": "gen",
+    "skill": "Implement retrieval-augmented generation (RAG) in an application",
+    "q": "A RAG index stores 2,000-token chunks that each cover several product features. Retrieval often returns a chunk whose first paragraph is relevant and whose rest is unrelated, and the model then mixes those topics into the answer. What is the best first change?",
+    "o": [
+      "Use smaller, well-structured chunks so each retrieved passage stays on one topic, and keep hybrid search if it already helps",
+      "Keep the large chunks, and raise temperature so the model can separate the mixed topics",
+      "Keep the large chunks, and instruct the model to ignore any sentence that is not relevant",
+      "Remove chunking and embed each full manual as one vector"
+    ],
+    "a": 0,
+    "e": "Oversized, mixed-topic chunks are a chunking problem. Smaller, coherent chunks give retrieval a cleaner unit to return. Temperature and a prompt reminder do not stop unrelated text from entering the context. Embedding a whole manual makes the retrieved unit even larger.",
+    "id": "H095"
+  },
+  {
+    "d": "gen",
+    "skill": "Integrate agent tools (APIs, knowledge stores, search, content understanding, custom functions)",
+    "q": "A Foundry agent must answer from an existing Azure AI Search index that the search team already maintains. The documents change daily. The team does not want to copy the files into a separate file-search vector store. Which tool connection fits?",
+    "o": [
+      "File search, after exporting the index to a local folder each morning",
+      "Code interpreter, with the index JSON uploaded as a file for the agent to scan",
+      "An Azure AI Search tool, or a Foundry IQ knowledge base backed by that index, so the agent queries the live index",
+      "Agent memory, storing every index document as a remembered fact for each user"
+    ],
+    "a": 2,
+    "e": "An existing enterprise index should be queried in place, through an Azure AI Search tool or a Foundry IQ knowledge base. Copying files into file search recreates the store the team wants to avoid and goes stale. Code interpreter is for computation, not index queries. Memory is for per-user facts, not a shared document corpus.",
+    "id": "H096"
+  },
+  {
+    "d": "gen",
+    "skill": "Implement orchestrated multi-agent solutions",
+    "q": "A support desk has billing, technical, and account specialists. Today every request is sent through all three specialists in a fixed order, which delays simple billing questions. The team wants one coordinating agent to choose the specialist that fits the request and pass control to that specialist only. Which pattern is this?",
+    "o": [
+      "Concurrent orchestration, because every specialist should still answer every request",
+      "Sequential orchestration, because billing must always run before technical and account",
+      "Group chat with no coordinator, because specialists should volunteer in a fixed order",
+      "Handoff orchestration, because control moves to the specialist that fits the request"
+    ],
+    "a": 3,
+    "e": "Handoff is the pattern where one agent routes the request to the specialist that should take over. Concurrent orchestration would still run every specialist. Sequential orchestration is the fixed pipeline they want to leave. An unmanaged group chat does not give the front door a reliable routing decision.",
+    "id": "H097"
+  },
+  {
+    "d": "gen",
+    "skill": "Deploy and consume LLMs, small models, code models, and multimodal models",
+    "q": "A web server handles many chat requests at once. The current code uses a synchronous OpenAI client, and each model call blocks a worker until the reply arrives. Which change fits best?",
+    "o": [
+      "Keep the synchronous client, and raise the model temperature so replies finish sooner",
+      "Use the asynchronous client, so the server can await model calls without blocking a worker",
+      "Switch every request to a batch deployment, because batch calls return immediately",
+      "Disable streaming and tracing, because those features are what block the worker"
+    ],
+    "a": 1,
+    "e": "An asynchronous client lets the server await the model call and serve other requests meanwhile. Temperature does not remove the blocking wait. Batch deployments are slower and asynchronous in the job sense, not a substitute for an async web client. Streaming and tracing do not cause the synchronous block.",
+    "id": "H098"
+  },
+  {
+    "d": "vision",
+    "skill": "Build a solution that analyzes visual context using multimodal models",
+    "q": "An insurance app must look at photos of damaged cars and explain which panels are dented and whether a headlight is cracked. The current pipeline runs OCR on the photo and sends only the extracted text to a chat model. Many photos contain no useful text, and the answers miss visible damage. What should the app do?",
+    "o": [
+      "Keep OCR, and ask the chat model to infer damage from the file name and the claim number",
+      "Send the photo and the question to a multimodal model that can analyse the visual context, and ask it to describe what is visible",
+      "Keep OCR, and add a layout model so table structure from the claim form can stand in for the damage photo",
+      "Send only a caption of the claim number to the chat model, because a short text description is enough to judge panel damage"
+    ],
+    "a": 1,
+    "e": "The evidence is in the pixels, so the app needs a multimodal model that accepts the image and the question. OCR and layout extraction help when the input is a document with text. File names, claim numbers, and a caption of the claim number do not show dents or cracked headlights.",
+    "id": "H099"
+  },
+  {
+    "d": "vision",
+    "skill": "Configure generation of alt-text and extended image descriptions aligned to accessibility guidelines",
+    "q": "A public site generates alt text for every image as 'image of a chart' or 'image of a person'. Complex charts have no longer description, and decorative divider images have the same generic alt text. Which configuration matches accessibility guidance?",
+    "o": [
+      "Keep the 'image of' prefix, because screen readers need to announce that an image is present",
+      "Use the same long paragraph for every image, including decorative dividers, so no image is left undescribed",
+      "Generate short alt text that conveys each informative image's purpose, add an extended description for complex charts, and leave decorative images with empty alt text in the markup",
+      "Omit alt text entirely, and rely on the surrounding article text to describe every chart and photo"
+    ],
+    "a": 2,
+    "e": "Good alt text states the image's purpose without a stock 'image of' prefix. Complex charts also need an extended description of the data. Decorative images should have empty alt text so they are skipped. A generic or missing description leaves screen-reader users without the information the image provides.",
+    "id": "H100"
+  },
+  {
+    "d": "vision",
+    "skill": "Implement filters to classify unsafe or disallowed visual content",
+    "q": "A community site currently runs text moderation on upload comments and publishes the photo if the comment is clean. Harmful photos with innocent comments are getting through. Reviewers need image severity scores they can threshold. Image moderation returns 0, 2, 4, or 6. Which change fits?",
+    "o": [
+      "Keep comment moderation only, and lower the text severity threshold so more comments are blocked",
+      "Run Azure AI Content Safety image moderation on the photo, and apply a threshold to the returned category severities",
+      "Generate a caption of the photo, and publish the photo whenever the caption is fluent",
+      "Apply the text-moderation severity scale of 0 to 7 to the image result, and block only when a comment is also present"
+    ],
+    "a": 1,
+    "e": "The photo itself must be moderated. Image moderation scores harm categories on a 0, 2, 4, 6 scale, and the app can threshold those scores. Comment moderation does not see the image. Caption fluency is not a harm score. Text moderation uses a 0 to 7 scale, and a clean comment does not make the photo safe.",
+    "id": "H101"
+  },
+  {
+    "d": "vision",
+    "skill": "Implement solutions that identify objects, components, or regions within images or video",
+    "q": "A factory must find each defective solder joint in inspection photos and record where it sits, so a robot can revisit that spot. The company's joints are not a generic public category. A caption that says 'several joints look defective' is not enough. What should the solution return?",
+    "o": [
+      "A one-sentence caption for the whole photo, stored as the inspection result",
+      "A custom or prompted detector that identifies the company's defective joints and returns their regions or bounding boxes",
+      "A whole-image caption plus a defect/no-defect label, with no region for each joint",
+      "The photo's timestamp and camera ID, which the robot can use as a location on the board"
+    ],
+    "a": 1,
+    "e": "The robot needs the location of each defect, and the parts are company-specific, so the solution must identify those objects and return positional information. A caption or a whole-image defect label does not say where a joint sits. A timestamp or camera ID is not a location in the image.",
+    "id": "H102"
+  },
+  {
+    "d": "vision",
+    "skill": "Implement video analysis workflows to process and interpret video segments",
+    "q": "A training team wants a 40-minute safety video split into chapters, with a short description of each part, so learners can jump to a topic. A single summary of the whole video is not enough. Which configuration fits?",
+    "o": [
+      "A Content Understanding video analyzer with segmentation disabled, so the whole video is one unit and one summary",
+      "A Content Understanding video analyzer with segmentation enabled, and a field schema filled for each segment",
+      "OCR on the first frame only, because chapter titles are usually printed at the start of a training video",
+      "Image moderation on sampled frames, and a new chapter whenever a harm score changes"
+    ],
+    "a": 1,
+    "e": "With segmentation enabled, Content Understanding splits the video and can fill the field schema for each segment, which is what chaptering needs. Disabling segmentation treats the video as one unit. OCR on one frame and harm scores do not create topic chapters.",
+    "id": "H103"
+  },
+  {
+    "d": "vision",
+    "skill": "Implement visual understanding by configuring Azure Content Understanding to extract visual characteristics",
+    "q": "A catalogue team needs structured fields from product photos: a generated description, a classify field for packaging type, and a confidence score so low-confidence items go to review. A multimodal caption alone does not give them the packaging category or a review threshold. Which configuration fits?",
+    "o": [
+      "A Content Understanding image analyzer with a field schema that uses generate and classify methods, and confidence enabled",
+      "A text-only LLM prompt that receives the photo's file name and invents the packaging type",
+      "The prebuilt Read model, because packaging type is always printed as plain text on the photo",
+      "A caption-only multimodal prompt, with packaging type inferred later from the first noun in the caption"
+    ],
+    "a": 0,
+    "e": "Content Understanding image analyzers extract visual characteristics into a schema, including generate and classify fields, and can return confidence for review routing. A file name is not visual evidence. Read extracts text and does not classify packaging from the image. A free caption does not provide a reliable category or confidence score.",
+    "id": "H104"
+  },
+  {
+    "d": "vision",
+    "skill": "Implement workflows to edit generated videos",
+    "q": "A completed Sora video must keep its scene layout and motion, but the colour palette should change to teal and sand. The original job finished two hours ago. Which workflow is correct?",
+    "o": [
+      "Call videos.create again with the new colours, and expect the service to reuse the original job ID and motion",
+      "Call images.edit on the first frame, and treat the edited still as the finished video",
+      "Call videos.remix with the completed video ID and a prompt that describes the colour change, then poll the new job and download it",
+      "Call videos.remix on a job that is still in progress, because remix can edit a video before generation finishes"
+    ],
+    "a": 2,
+    "e": "Remix is the edit path for a completed generated video: it keeps the original structure and starts a new asynchronous job. A new create call does not edit the existing clip. Editing one frame does not produce a video. Remix requires a successfully completed job; an in-progress job cannot be remixed.",
+    "id": "H105"
+  },
+  {
+    "d": "vision",
+    "skill": "Select and apply appropriate generation and editing controls provided by the platform",
+    "q": "A campaign needs four square product images from one prompt, and a separate 4-second landscape video at 1280x720. The current code requests one 1024x1024 image and a portrait video. Which controls should change?",
+    "o": [
+      "Raise temperature on both requests, because temperature selects image count and video orientation",
+      "Set the image request's n to 4 and keep a square size, and set the video request's size to 1280x720 and seconds to 4",
+      "Set the image request's n to 1, and generate the video at 720x1280 so the landscape crop can be done later",
+      "Leave size and n unchanged, and ask the prompt to 'make four images and a landscape video' in one image-generation call"
+    ],
+    "a": 1,
+    "e": "Image count is controlled by n, image shape by size, and video shape and length by size and seconds. Temperature does not set those output controls. A single image and a portrait video do not meet the brief. An image-generation call does not return a video.",
+    "id": "H106"
+  },
+  {
+    "d": "text",
+    "skill": "Extract entities, topics, summaries, and structured JSON outputs using generative prompting and Foundry Tools",
+    "q": "A review pipeline must tag each comment with people, organisations, and locations, using the same categories on millions of short texts. The labels feed a dashboard, and the team wants predictable output more than flexible wording. A trial that asked an LLM for 'the main names' returned inconsistent categories. Which approach fits best?",
+    "o": [
+      "Azure Language named entity recognition, which returns categorised entities for this kind of high-volume extraction",
+      "Key phrase extraction only, and treat every key phrase as either a person, an organisation, or a location",
+      "Sentiment analysis, and map positive, negative, and mixed scores onto the three entity categories",
+      "Keep the free-form LLM prompt, and raise temperature so more category names appear in the output"
+    ],
+    "a": 0,
+    "e": "Named entity recognition is the Foundry Tools feature for finding people, organisations, and locations at volume with consistent categories. Key phrases are not typed entities. Sentiment labels are not entity categories. Higher temperature makes the LLM output less consistent.",
+    "id": "H107"
+  },
+  {
+    "d": "text",
+    "skill": "Configure detection of sentiment, tone, safety issues, and sensitive content",
+    "q": "Before support emails are stored, the app must mask account numbers and phone numbers, and it must also hold any email whose text is hateful or violent. The current code stores the PII entity list and skips moderation. Which change meets both requirements?",
+    "o": [
+      "Store recognize_pii_entities results' redacted_text, and run Content Safety text moderation on the email before it is stored",
+      "Store the PII entity list, because the list itself is the masked email, and treat a negative sentiment score as the safety check",
+      "Run language detection only, and store the email whenever the detected language is English",
+      "Run key phrase extraction, and store the email only when no key phrase looks like a phone number or an insult"
+    ],
+    "a": 0,
+    "e": "PII detection returns redacted_text, which is the email with sensitive values masked. Content Safety text moderation is the check for hateful or violent content. The entity list still contains the sensitive values. Sentiment, language detection, and key phrases do not redact PII or moderate harm.",
+    "id": "H108"
+  },
+  {
+    "d": "text",
+    "skill": "Translate text using Azure Translator in Foundry Tools or LLM-powered translation flows",
+    "q": "A help site must translate each article into French, German, and Japanese in one call. Source articles arrive in many languages, and the team does not want to detect the source language in application code. Which Translator usage fits?",
+    "o": [
+      "Call translate once per target language, and set from_language to English for every article",
+      "Call translate with to_language set to the three targets, and omit from_language so Translator detects the source",
+      "Call transliteration instead of translation, because changing script is enough for French, German, and Japanese",
+      "Send the article text to a speech translation recognizer, because text translation cannot return more than one target"
+    ],
+    "a": 1,
+    "e": "Translator can detect the source language when from_language is omitted, and one request can return several target languages. Forcing English as the source will mistranslate articles written in other languages. Transliteration changes script, not language. Speech translation is for audio, and text translation can return multiple targets.",
+    "id": "H109"
+  },
+  {
+    "d": "text",
+    "skill": "Customize language model outputs for domain tasks (compliance summarization, domain extraction)",
+    "q": "Compliance summaries must always include the regulation cited, the obligation, and the deadline, and they must quote the source section. A general 'summarise this' prompt often omits the deadline. The team has examples of acceptable summaries but not enough labelled data for a training run. What should they do first?",
+    "o": [
+      "Fine-tune a model immediately, even without a labelled training set, because domain summaries cannot be prompted",
+      "Replace the summary with key phrase extraction, and treat the phrases as the regulation, obligation, and deadline",
+      "Give domain instructions, a required output schema, few-shot examples, and a requirement to cite the source section",
+      "Raise temperature and ask for a longer summary, so the deadline is more likely to appear somewhere in the text"
+    ],
+    "a": 2,
+    "e": "When the required shape is known and labelled training data is thin, domain instructions, a schema, examples, and citations are the first customisation. Fine-tuning needs training data the team does not yet have. Key phrases are not a structured compliance summary. Higher temperature makes omissions less predictable.",
+    "id": "H110"
+  },
+  {
+    "d": "text",
+    "skill": "Implement workflows to convert speech to text and text to speech for agentic interactions",
+    "q": "A voice agent must read appointment times aloud. Plain text-to-speech says 'three four slash five' for '3/4/25', and it runs the date into the next sentence with no pause. Which change fixes the spoken output?",
+    "o": [
+      "Switch from speech synthesis to speech recognition, so the date is transcribed instead of spoken",
+      "Send SSML that marks the date to be read as a date and inserts a pause before the next sentence",
+      "Lower the chat model's temperature, because synthesis pronunciation is controlled by temperature",
+      "Increase max_output_tokens on the chat model, because a longer reply is pronounced more carefully"
+    ],
+    "a": 1,
+    "e": "SSML controls how text is spoken, including date interpretation and pauses. Speech recognition converts audio to text; it does not fix synthesis. Temperature and output length affect generation, not how the synthesizer reads a date.",
+    "id": "H111"
+  },
+  {
+    "d": "text",
+    "skill": "Integrate speech as an agent modality, including custom speech models",
+    "q": "A Foundry agent must hold a real-time spoken conversation. Callers pause mid-sentence, and the current design waits for a fixed silence timeout, so it often cuts people off or replies too late. The agent instructions should stay in the agent, not in each client. Which capability fits?",
+    "o": [
+      "Batch transcription of the whole call after it ends, then a text reply the next day",
+      "Speech translation into English only, with no turn detection",
+      "A custom speech model only, because better jargon recognition also detects when a caller has finished speaking",
+      "Voice Live with semantic turn detection, and the Voice Live settings stored with the agent"
+    ],
+    "a": 3,
+    "e": "Voice Live is the real-time voice path for agents, and semantic VAD detects end of utterance more naturally than a fixed silence timeout. Agent metadata can keep those settings with the agent. Batch transcription is not a live conversation. Translation and a custom speech model do not manage turns.",
+    "id": "H112"
+  },
+  {
+    "d": "text",
+    "skill": "Enable multimodal reasoning from audio inputs",
+    "q": "Voicemail recordings must yield structured fields: caller name, a short summary, and a callback number. Some callers spell the number, and background noise hides words. A transcript-only pipeline drops the summary fields the downstream system expects. Which service fits?",
+    "o": [
+      "A Content Understanding audio analyzer with a field schema for caller, summary, and callback number",
+      "Speech-to-text only, and a regular expression that treats the first number in the transcript as the callback number",
+      "Speaker diarization only, and the first speaker label as the caller name",
+      "Keyword search over the audio file names, using the file name as the callback number"
+    ],
+    "a": 0,
+    "e": "Content Understanding can analyse audio, produce a transcript, and fill a field schema such as caller, summary, and callback number. A transcript plus a regular expression can miss a spelled number and does not produce the summary field. Diarization identifies speakers; it does not extract the callback number. File names are not the recording content.",
+    "id": "H113"
+  },
+  {
+    "d": "text",
+    "skill": "Translate speech into other languages using language models and Foundry Tools",
+    "q": "A live event app already translates English speech into French text with a TranslationRecognizer. The audience can read result.translations['fr'], but they also want to hear the French translation spoken in the hall. What should the app add?",
+    "o": [
+      "A second TranslationRecognizer with French as the source language, to convert the French text back into English audio",
+      "A SpeechSynthesizer, or the service's synthesis option, that speaks the French translation",
+      "A SpeechRecognizer set to French, which will speak the translated text if the transcript is empty",
+      "Azure Translator document translation, because spoken output is available only for whole documents"
+    ],
+    "a": 1,
+    "e": "Speech translation returns translated text. To hear it, the app synthesizes that text with a speech synthesizer or the service's synthesis capability. Translating back to English, running recognition, or document translation does not produce spoken French.",
+    "id": "H114"
+  },
+  {
+    "d": "extract",
+    "skill": "Configure RAG ingestion flow, including documents and using OCR",
+    "q": "A RAG pipeline indexes scanned PDF manuals from Blob Storage. The indexer succeeds, but the content field is empty and retrieval returns nothing useful. The PDFs have no text layer. What must ingestion do before chunking and embedding?",
+    "o": [
+      "Enable image extraction and an OCR skill, or an equivalent layout extraction step, so the scanned pages become text that can be chunked and embedded",
+      "Embed the empty content field as-is, because an embedding model can read pixels from a blank string",
+      "Skip chunking and store each PDF as one search document with no extracted text",
+      "Turn on semantic ranking, because the ranker can OCR scanned pages at query time"
+    ],
+    "a": 0,
+    "e": "Scanned PDFs have no text layer, so ingestion must extract images and run OCR, or use a layout service that does the same, before chunking and embedding. Embedding an empty field or indexing the PDF with no text leaves nothing retrievable. Semantic ranking reorders results; it does not extract text from scans.",
+    "id": "H115"
+  },
+  {
+    "d": "extract",
+    "skill": "Configure semantic search, hybrid search, and vector search for grounding",
+    "q": "A grounding query should search by meaning and still honour a department filter. The index has content_vector and a filterable department field. The current query sends only search_text and no vector query, and users who paraphrase the manuals miss the right passages. Which query shape fits?",
+    "o": [
+      "A keyword query only, with the department name appended to search_text and no filter",
+      "A vector query on the department field, because filterable fields are also vector fields",
+      "A hybrid query that includes search_text and a vector query on content_vector, plus an OData filter on department",
+      "A semantic ranker with no search text and no vector query, because ranking alone retrieves documents"
+    ],
+    "a": 2,
+    "e": "Hybrid search combines keyword and vector retrieval, and a filter on the filterable department field restricts the results. Keyword search alone misses paraphrases. Department is not a vector field. Semantic ranking reorders retrieved results; it does not replace the query that retrieves them.",
+    "id": "H116"
+  },
+  {
+    "d": "extract",
+    "skill": "Implement enrichment using custom or built-in skills for text, images, and layout",
+    "q": "During indexing, the team must call a Document Intelligence invoice model and write InvoiceTotal into the search index. The skillset currently has OCR and key phrase extraction, and InvoiceTotal stays empty. No built-in skill returns that field. Which enrichment design fits?",
+    "o": [
+      "Map the first key phrase to InvoiceTotal, because key phrases include currency amounts",
+      "A custom skill, such as an Azure Function, that calls Document Intelligence and returns InvoiceTotal for output field mapping",
+      "A merge skill only, because merging OCR text with document text creates typed invoice fields",
+      "A semantic configuration, because the ranker writes invoice fields into the index at query time"
+    ],
+    "a": 1,
+    "e": "Custom skills wrap external logic, including a Document Intelligence call, and return fields the indexer can map into the index. Key phrases and merged OCR text are not typed invoice totals. Semantic ranking happens at query time and does not populate index fields during enrichment.",
+    "id": "H117"
+  },
+  {
+    "d": "extract",
+    "skill": "Ingest and index content (documents, images, audio, and video)",
+    "q": "A blob indexer is pointed at a container of training videos and call recordings so those files can be retrieved by what was said and shown. Indexer runs report errors on the audio and video files, and the index has no transcripts. OCR is already enabled for scanned PDFs in the same container. What should ingestion do for the media files?",
+    "o": [
+      "Leave the blob indexer as it is, because OCR also transcribes speech from video files",
+      "Exclude the media files and index only their file names, because recordings cannot be made searchable",
+      "Enable the image-analysis skill only, because image tags are a full substitute for a video transcript",
+      "Transcribe and describe the media first, for example with Content Understanding audio and video analyzers, then index the resulting text and metadata"
+    ],
+    "a": 3,
+    "e": "The blob indexer does not transcribe audio or video on its own. OCR reads text in images, not speech. Those files need a speech or Content Understanding step that produces text, after which the text can be indexed. File names and image tags are not a substitute for transcripts and scene descriptions.",
+    "id": "H118"
+  },
+  {
+    "d": "extract",
+    "skill": "Connect retrieval pipelines directly to workflows and agent tools",
+    "q": "A Foundry workflow must retrieve policy passages, draft an answer, and then store the retrieved passage IDs with the answer. The draft step currently receives only the user question. Which wiring is correct?",
+    "o": [
+      "Pass the user question to the draft step, and let the draft step invent passage IDs after the answer is written",
+      "Run retrieval first, pass the retrieved passages to the draft step, and pass the passage IDs to the step that stores provenance",
+      "Skip retrieval in the workflow, and ask the model to recall the policies from training data",
+      "Pass the passage IDs to the draft step and withhold the passage text, so the model cannot be biased by the sources"
+    ],
+    "a": 1,
+    "e": "The draft step needs the retrieved passages, and provenance needs the IDs of those same passages. Inventing IDs, skipping retrieval, or withholding the passage text breaks grounding or the audit trail.",
+    "id": "H119"
+  },
+  {
+    "d": "extract",
+    "skill": "Extract information using multimodal pipelines that combine OCR, layout analysis, and field extraction",
+    "q": "A company receives two kinds of forms. One internal form has a fixed layout and the same boxes on every page. The other is a vendor form whose layout changes from supplier to supplier. No prebuilt model covers either form. Which Document Intelligence approach fits?",
+    "o": [
+      "Use the Read model for both, and parse the fields from plain text with regular expressions only",
+      "Train one custom template model on a mixture of both forms, because a template model handles changing layouts",
+      "Train a custom template model for the fixed internal form, and a custom neural model for the vendor forms with varied layouts",
+      "Use the prebuilt invoice model for both, because every business form is an invoice"
+    ],
+    "a": 2,
+    "e": "Custom template models suit fixed layouts, and custom neural models suit varied layouts. Read returns text, not the named fields. A template model is a poor fit for changing vendor layouts. The invoice model extracts invoice fields, not these custom forms.",
+    "id": "H120"
+  },
+  {
+    "d": "extract",
+    "skill": "Implement analyzers for structured or markdown outputs for downstream reasoning using Content Understanding",
+    "q": "An app submits a PDF to a Content Understanding analyzer and immediately reads result.contents[0].markdown. The call returns an operation that is still running, and markdown is empty. What should the app do?",
+    "o": [
+      "Treat the analysis as synchronous, and retry the same read until markdown appears without polling the operation",
+      "Poll the analysis operation until the status is Succeeded, then read the markdown and fields from the completed result",
+      "Read markdown from the analyzer definition, because the field schema contains the extracted document text",
+      "Call Document Intelligence prebuilt-read instead, because Content Understanding returns markdown only after a separate OCR job"
+    ],
+    "a": 1,
+    "e": "Content Understanding analysis is asynchronous. The app submits the file, polls until the operation succeeds, and then reads markdown and fields. Immediate reads see an unfinished operation. The analyzer definition is the schema, not this document's text. Content Understanding itself returns markdown when the analysis completes.",
+    "id": "H121"
   }
 ]
